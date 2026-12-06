@@ -32,7 +32,7 @@
 4. Nearest likely-clean neighbour by edit distance.
 5. Character n-gram language model: flag low-probability positions, substitute the likeliest.
 6. Classical masked-position predictor (logistic regression / random forest) trained on the dataset.
-7. Reference only: beta-Max (83% repaired) and eRepair numbers from the paper. Running beta-Max via
+7. Reference only: beta-Max (86.9% repaired, 782/900, paper Table 2) and eRepair numbers from the paper. Running beta-Max via
    Docker is optional and later.
 
 **Exit:** results table, baselines x format x corruption level.

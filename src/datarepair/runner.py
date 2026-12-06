@@ -13,10 +13,11 @@ import itertools
 import math
 import statistics
 from collections import defaultdict
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Iterable, Sequence
+from typing import Iterable, Sequence
 
+from . import baselines
+from .api import Method, Repair
 from .data import LEVELS, make_dataset
 from .formats import FIXED_WIDTH, MUTATED_FORMATS
 from .metrics import evaluate
@@ -26,24 +27,20 @@ DEFAULT_SEEDS = (1, 2, 3, 4, 5)
 KEYS = ("method", "fmt", "level", "rate")
 
 
-@dataclass(frozen=True)
-class Repair:
-    """Output of a method. `flagged` and `suspects` default to what changed (see evaluate)."""
-
-    repaired: Sequence[str]
-    flagged: Sequence[bool] | None = None
-    suspects: Sequence[set[int]] | None = None
-
-
-Method = Callable[[Sequence[str]], Repair]
-
-
 def do_nothing(rows: Sequence[str]) -> Repair:
     """Floor baseline: return every row unchanged."""
     return Repair(list(rows))
 
 
-METHODS: dict[str, Method] = {"do_nothing": do_nothing}
+METHODS: dict[str, Method] = {
+    "do_nothing": do_nothing,
+    "position_consensus": baselines.position_consensus,
+    "shape_template": baselines.shape_template,
+    "nearest_neighbour": baselines.nearest_neighbour,
+    "ngram_lm": baselines.ngram_lm,
+    "masked_lr": baselines.masked_lr,
+    "masked_rf": baselines.masked_rf,
+}
 
 
 def run_grid(
