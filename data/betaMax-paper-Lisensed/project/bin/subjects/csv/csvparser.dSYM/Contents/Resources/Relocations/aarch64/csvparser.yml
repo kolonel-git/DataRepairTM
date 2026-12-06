@@ -1,0 +1,21 @@
+---
+triple:          'arm64-apple-darwin'
+binary-path:     csvparser
+relocations:
+  - { offsetInCU: 0x26, offset: 0x26, size: 0x8, addend: 0x0, symName: _CsvParser_new, symObjAddr: 0x0, symBinAddr: 0x100002DE8, symSize: 0x134 }
+  - { offsetInCU: 0x4D, offset: 0x4D, size: 0x8, addend: 0x0, symName: _v, symObjAddr: 0x3090, symBinAddr: 0x100008000, symSize: 0x0 }
+  - { offsetInCU: 0x30D, offset: 0x30D, size: 0x8, addend: 0x0, symName: _CsvParser_new, symObjAddr: 0x0, symBinAddr: 0x100002DE8, symSize: 0x134 }
+  - { offsetInCU: 0x37B, offset: 0x37B, size: 0x8, addend: 0x0, symName: __CsvParser_delimiterIsAccepted, symObjAddr: 0x134, symBinAddr: 0x100002F1C, symSize: 0x84 }
+  - { offsetInCU: 0x3B1, offset: 0x3B1, size: 0x8, addend: 0x0, symName: _CsvParser_new_from_string, symObjAddr: 0x1B8, symBinAddr: 0x100002FA0, symSize: 0xA0 }
+  - { offsetInCU: 0x41F, offset: 0x41F, size: 0x8, addend: 0x0, symName: _CsvParser_destroy, symObjAddr: 0x258, symBinAddr: 0x100003040, symSize: 0x108 }
+  - { offsetInCU: 0x443, offset: 0x443, size: 0x8, addend: 0x0, symName: _CsvParser_destroy_row, symObjAddr: 0x360, symBinAddr: 0x100003148, symSize: 0x70 }
+  - { offsetInCU: 0x475, offset: 0x475, size: 0x8, addend: 0x0, symName: _CsvParser_getHeader, symObjAddr: 0x3D0, symBinAddr: 0x1000031B8, symSize: 0x8C }
+  - { offsetInCU: 0x49D, offset: 0x49D, size: 0x8, addend: 0x0, symName: __CsvParser_setErrorMessage, symObjAddr: 0x45C, symBinAddr: 0x100003244, symSize: 0x88 }
+  - { offsetInCU: 0x4DD, offset: 0x4DD, size: 0x8, addend: 0x0, symName: __CsvParser_getRow, symObjAddr: 0x4E4, symBinAddr: 0x1000032CC, symSize: 0x660 }
+  - { offsetInCU: 0x608, offset: 0x608, size: 0x8, addend: 0x0, symName: _CsvParser_getRow, symObjAddr: 0xB44, symBinAddr: 0x10000392C, symSize: 0x68 }
+  - { offsetInCU: 0x630, offset: 0x630, size: 0x8, addend: 0x0, symName: _CsvParser_getNumFields, symObjAddr: 0xBAC, symBinAddr: 0x100003994, symSize: 0x18 }
+  - { offsetInCU: 0x658, offset: 0x658, size: 0x8, addend: 0x0, symName: _CsvParser_getFields, symObjAddr: 0xBC4, symBinAddr: 0x1000039AC, symSize: 0x18 }
+  - { offsetInCU: 0x680, offset: 0x680, size: 0x8, addend: 0x0, symName: _CsvParser_getErrorMessage, symObjAddr: 0xBDC, symBinAddr: 0x1000039C4, symSize: 0x18 }
+  - { offsetInCU: 0x6A8, offset: 0x6A8, size: 0x8, addend: 0x0, symName: _read_input, symObjAddr: 0xBF4, symBinAddr: 0x1000039DC, symSize: 0xA0 }
+  - { offsetInCU: 0x6EC, offset: 0x6EC, size: 0x8, addend: 0x0, symName: _main, symObjAddr: 0xC94, symBinAddr: 0x100003A7C, symSize: 0x310 }
+...

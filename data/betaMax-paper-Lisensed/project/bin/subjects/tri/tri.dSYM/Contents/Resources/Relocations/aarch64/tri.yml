@@ -1,0 +1,13 @@
+---
+triple:          'arm64-apple-darwin'
+binary-path:     tri
+relocations:
+  - { offsetInCU: 0x26, offset: 0x26, size: 0x8, addend: 0x0, symName: _getNewTrieNode, symObjAddr: 0x0, symBinAddr: 0x100003A04, symSize: 0x74 }
+  - { offsetInCU: 0x4D, offset: 0x4D, size: 0x8, addend: 0x0, symName: _v, symObjAddr: 0x1548, symBinAddr: 0x100008000, symSize: 0x0 }
+  - { offsetInCU: 0x284, offset: 0x284, size: 0x8, addend: 0x0, symName: _getNewTrieNode, symObjAddr: 0x0, symBinAddr: 0x100003A04, symSize: 0x74 }
+  - { offsetInCU: 0x2C8, offset: 0x2C8, size: 0x8, addend: 0x0, symName: _insert, symObjAddr: 0x74, symBinAddr: 0x100003A78, symSize: 0xC4 }
+  - { offsetInCU: 0x308, offset: 0x308, size: 0x8, addend: 0x0, symName: _search, symObjAddr: 0x138, symBinAddr: 0x100003B3C, symSize: 0x128 }
+  - { offsetInCU: 0x34C, offset: 0x34C, size: 0x8, addend: 0x0, symName: _main_tri, symObjAddr: 0x260, symBinAddr: 0x100003C64, symSize: 0x6C }
+  - { offsetInCU: 0x390, offset: 0x390, size: 0x8, addend: 0x0, symName: _read_input, symObjAddr: 0x2CC, symBinAddr: 0x100003CD0, symSize: 0xAC }
+  - { offsetInCU: 0x3E2, offset: 0x3E2, size: 0x8, addend: 0x0, symName: _main, symObjAddr: 0x378, symBinAddr: 0x100003D7C, symSize: 0x174 }
+...

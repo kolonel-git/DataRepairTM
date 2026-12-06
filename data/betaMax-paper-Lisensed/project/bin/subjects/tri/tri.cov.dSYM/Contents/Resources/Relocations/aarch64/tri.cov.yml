@@ -1,0 +1,46 @@
+---
+triple:          'arm64-apple-darwin'
+binary-path:     tri.cov
+relocations:
+  - { offsetInCU: 0x26, offset: 0x26, size: 0x8, addend: 0x0, symName: _getNewTrieNode, symObjAddr: 0x0, symBinAddr: 0x1000017A4, symSize: 0xA0 }
+  - { offsetInCU: 0x4D, offset: 0x4D, size: 0x8, addend: 0x0, symName: _v, symObjAddr: 0x1A90, symBinAddr: 0x100008008, symSize: 0x0 }
+  - { offsetInCU: 0x284, offset: 0x284, size: 0x8, addend: 0x0, symName: _getNewTrieNode, symObjAddr: 0x0, symBinAddr: 0x1000017A4, symSize: 0xA0 }
+  - { offsetInCU: 0x2C8, offset: 0x2C8, size: 0x8, addend: 0x0, symName: _insert, symObjAddr: 0xA0, symBinAddr: 0x100001844, symSize: 0x100 }
+  - { offsetInCU: 0x308, offset: 0x308, size: 0x8, addend: 0x0, symName: _search, symObjAddr: 0x1A0, symBinAddr: 0x100001944, symSize: 0x194 }
+  - { offsetInCU: 0x34C, offset: 0x34C, size: 0x8, addend: 0x0, symName: _main_tri, symObjAddr: 0x334, symBinAddr: 0x100001AD8, symSize: 0x7C }
+  - { offsetInCU: 0x390, offset: 0x390, size: 0x8, addend: 0x0, symName: _read_input, symObjAddr: 0x3B0, symBinAddr: 0x100001B54, symSize: 0xE8 }
+  - { offsetInCU: 0x3E2, offset: 0x3E2, size: 0x8, addend: 0x0, symName: _main, symObjAddr: 0x498, symBinAddr: 0x100001C3C, symSize: 0x1F0 }
+  - { offsetInCU: 0x55, offset: 0x49C, size: 0x8, addend: 0x0, symName: _llvm_gcda_start_file, symObjAddr: 0x0, symBinAddr: 0x100001FEC, symSize: 0x39C }
+  - { offsetInCU: 0x21B, offset: 0x662, size: 0x8, addend: 0x0, symName: _llvm_gcda_emit_function, symObjAddr: 0x39C, symBinAddr: 0x100002388, symSize: 0x1F8 }
+  - { offsetInCU: 0x372, offset: 0x7B9, size: 0x8, addend: 0x0, symName: _llvm_gcda_emit_arcs, symObjAddr: 0x594, symBinAddr: 0x100002580, symSize: 0x490 }
+  - { offsetInCU: 0x4AC, offset: 0x8F3, size: 0x8, addend: 0x0, symName: _llvm_gcda_summary_info, symObjAddr: 0xA24, symBinAddr: 0x100002A10, symSize: 0x3F8 }
+  - { offsetInCU: 0x6E0, offset: 0xB27, size: 0x8, addend: 0x0, symName: _llvm_gcda_end_file, symObjAddr: 0xE1C, symBinAddr: 0x100002E08, symSize: 0x148 }
+  - { offsetInCU: 0x777, offset: 0xBBE, size: 0x8, addend: 0x0, symName: _llvm_register_writeout_function, symObjAddr: 0xF64, symBinAddr: 0x100002F50, symSize: 0x60 }
+  - { offsetInCU: 0x79E, offset: 0xBE5, size: 0x8, addend: 0x0, symName: _llvm_writeout_files, symObjAddr: 0xFC4, symBinAddr: 0x100002FB0, symSize: 0x54 }
+  - { offsetInCU: 0x7C7, offset: 0xC0E, size: 0x8, addend: 0x0, symName: _llvm_writeout_and_clear, symObjAddr: 0x1018, symBinAddr: 0x100003004, symSize: 0xD8 }
+  - { offsetInCU: 0x80E, offset: 0xC55, size: 0x8, addend: 0x0, symName: _llvm_register_reset_function, symObjAddr: 0x10F0, symBinAddr: 0x1000030DC, symSize: 0x60 }
+  - { offsetInCU: 0x835, offset: 0xC7C, size: 0x8, addend: 0x0, symName: _llvm_delete_reset_function_list, symObjAddr: 0x1150, symBinAddr: 0x10000313C, symSize: 0xAC }
+  - { offsetInCU: 0x85C, offset: 0xCA3, size: 0x8, addend: 0x0, symName: _llvm_reset_counters, symObjAddr: 0x11FC, symBinAddr: 0x1000031E8, symSize: 0x54 }
+  - { offsetInCU: 0x87F, offset: 0xCC6, size: 0x8, addend: 0x0, symName: ___gcov_fork, symObjAddr: 0x1250, symBinAddr: 0x10000323C, symSize: 0x80 }
+  - { offsetInCU: 0x8F4, offset: 0xD3B, size: 0x8, addend: 0x0, symName: _llvm_gcov_init, symObjAddr: 0x12D0, symBinAddr: 0x1000032BC, symSize: 0xDC }
+  - { offsetInCU: 0x970, offset: 0xDB7, size: 0x8, addend: 0x0, symName: ___gcov_dump, symObjAddr: 0x13AC, symBinAddr: 0x100003398, symSize: 0x38 }
+  - { offsetInCU: 0x98D, offset: 0xDD4, size: 0x8, addend: 0x0, symName: ___gcov_reset, symObjAddr: 0x13E4, symBinAddr: 0x1000033D0, symSize: 0x38 }
+  - { offsetInCU: 0x2A, offset: 0xE1B, size: 0x8, addend: 0x0, symName: ___llvm_profile_recursive_mkdir, symObjAddr: 0x0, symBinAddr: 0x100003420, symSize: 0x5C }
+  - { offsetInCU: 0x3D, offset: 0xE2E, size: 0x8, addend: 0x0, symName: ___llvm_profile_recursive_mkdir, symObjAddr: 0x0, symBinAddr: 0x100003420, symSize: 0x5C }
+  - { offsetInCU: 0x78, offset: 0xE69, size: 0x8, addend: 0x0, symName: ___llvm_profile_get_dir_mode, symObjAddr: 0x5C, symBinAddr: 0x10000347C, symSize: 0xC }
+  - { offsetInCU: 0x89, offset: 0xE7A, size: 0x8, addend: 0x0, symName: ___llvm_profile_set_dir_mode, symObjAddr: 0x68, symBinAddr: 0x100003488, symSize: 0xC }
+  - { offsetInCU: 0x9A, offset: 0xE8B, size: 0x8, addend: 0x0, symName: _lprofGetHostName, symObjAddr: 0x74, symBinAddr: 0x100003494, symSize: 0x80 }
+  - { offsetInCU: 0xC0, offset: 0xEB1, size: 0x8, addend: 0x0, symName: _lprofLockFd, symObjAddr: 0xF4, symBinAddr: 0x100003514, symSize: 0x90 }
+  - { offsetInCU: 0xFC, offset: 0xEED, size: 0x8, addend: 0x0, symName: _lprofUnlockFd, symObjAddr: 0x184, symBinAddr: 0x1000035A4, symSize: 0x90 }
+  - { offsetInCU: 0x12E, offset: 0xF1F, size: 0x8, addend: 0x0, symName: _lprofLockFileHandle, symObjAddr: 0x214, symBinAddr: 0x100003634, symSize: 0x94 }
+  - { offsetInCU: 0x188, offset: 0xF79, size: 0x8, addend: 0x0, symName: _lprofUnlockFileHandle, symObjAddr: 0x2A8, symBinAddr: 0x1000036C8, symSize: 0x94 }
+  - { offsetInCU: 0x1D5, offset: 0xFC6, size: 0x8, addend: 0x0, symName: _lprofOpenFileEx, symObjAddr: 0x33C, symBinAddr: 0x10000375C, symSize: 0xD4 }
+  - { offsetInCU: 0x23E, offset: 0x102F, size: 0x8, addend: 0x0, symName: _lprofGetPathPrefix, symObjAddr: 0x410, symBinAddr: 0x100003830, symSize: 0x9C }
+  - { offsetInCU: 0x285, offset: 0x1076, size: 0x8, addend: 0x0, symName: _lprofApplyPathPrefix, symObjAddr: 0x4AC, symBinAddr: 0x1000038CC, symSize: 0xAC }
+  - { offsetInCU: 0x296, offset: 0x1087, size: 0x8, addend: 0x0, symName: _lprofFindFirstDirSeparator, symObjAddr: 0x558, symBinAddr: 0x100003978, symSize: 0x8 }
+  - { offsetInCU: 0x2A7, offset: 0x1098, size: 0x8, addend: 0x0, symName: _lprofFindLastDirSeparator, symObjAddr: 0x560, symBinAddr: 0x100003980, symSize: 0x8 }
+  - { offsetInCU: 0x2B8, offset: 0x10A9, size: 0x8, addend: 0x0, symName: _lprofInstallSignalHandler, symObjAddr: 0x568, symBinAddr: 0x100003988, symSize: 0x58 }
+  - { offsetInCU: 0x2DE, offset: 0x10CF, size: 0x8, addend: 0x0, symName: _lprofSuspendSigKill, symObjAddr: 0x5C0, symBinAddr: 0x1000039E0, symSize: 0x8 }
+  - { offsetInCU: 0x2EF, offset: 0x10E0, size: 0x8, addend: 0x0, symName: _lprofRestoreSigKill, symObjAddr: 0x5C8, symBinAddr: 0x1000039E8, symSize: 0x4 }
+  - { offsetInCU: 0x30C, offset: 0x10FD, size: 0x8, addend: 0x0, symName: _lprofReleaseMemoryPagesToOS, symObjAddr: 0x5CC, symBinAddr: 0x1000039EC, symSize: 0x58 }
+...

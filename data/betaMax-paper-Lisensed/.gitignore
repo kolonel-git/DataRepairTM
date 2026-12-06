@@ -1,0 +1,129 @@
+# OS-specific files
+.DS_Store
+*.DS_Store
+Thumbs.db
+
+# Editor / IDE settings
+.vscode/
+.idea/
+*.code-workspace
+*.sublime-project
+*.sublime-workspace
+
+# Python bytecode and cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Python virtual environments
+.env
+.venv
+env/
+venv/
+ENV/
+
+# Python packaging / build artifacts
+build/
+dist/
+downloads/
+eggs/
+.eggs/
+develop-eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+*.egg-info/
+.installed.cfg
+*.egg
+pip-wheel-metadata/
+
+# Python tooling caches
+.mypy_cache/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.cache/
+.mplconfig/
+.hypothesis/
+.pyre/
+.pytype/
+
+# C / C++ build artifacts
+*.o
+*.obj
+*.so
+*.dll
+*.dylib
+*.exe
+*.out
+*.a
+*.lib
+
+# Gradle / Java (project/ subproject)
+.gradle/
+build/
+project/.gradle/
+project/build/
+*.class
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+*.bak
+*~
+*.swp
+*.swo
+*.txt
+# Keep CMake project manifests tracked even though they end with .txt.
+!**/CMakeLists.txt
+# SQLite databases and related generated data
+*.db
+
+# Generated / derived data and results
+mutated_files/
+repair_results/
+docker-results/
+time_limit_sweep_results/
+time_limit_sweep_results copy/
+betamax_latest.tar.gz
+project/repair_results/
+
+# Native validator binaries generated locally by validators/build_validators.sh
+/validators/match_re2
+/validators/re2_server
+/validators/validate_*
+!/validators/validate_*.cpp
+!/validators/validate_iso8601_mixed
+/validators/*.dSYM/
+
+# Backup & misc
+*.orig
+*.rej
+
+#pics
+.png
+
+#input files
+temp_*_input.*
+/*.txt
+/*.csv
+/*.json
+/*.url
+/*.deta
+/*.ipv4
+/*.ipv6
+/*.isbn
+/*.time
+
+#result
+repair_results/
+
+#binary files
+/*.bin
+erepair
