@@ -1,0 +1,432 @@
+# Phase 1 baselines: results, observations and success criteria
+
+Reference document for later write-ups and presentations. Everything here comes from the code in
+`src/datarepair/` and the grid in `results/` (not committed; regenerate with the command below).
+
+Status of interpretation: the numbers are measured. The "what it means" and "proposed criteria"
+sections are working conclusions by the implementing session. They have **not** had the Opus
+review that `docs/MODEL_POLICY.md` requires before a claim goes into a write-up.
+
+## 1. Setup
+
+- **Task.** One dataset of 100 strings of a single format, a fraction `p` corrupted. The method
+  sees only the strings. It must flag bad rows, locate bad characters and restore the original.
+- **Data.** 100 clean strings per format and the beta-Max mutation DBs. Ground truth is the DB
+  `original_text`. Formats in scope: `date`, `time`, `isbn` (fixed width).
+- **Corruption levels.** `single`, `double`, `triple` = 1, 2 or 3 consecutive-character mutations
+  (substitution with one of `^ ! & $ %`, plus insertions and deletions at higher levels).
+- **Grid.** 3 formats x 3 levels x 3 rates (p = 0.1, 0.3, 0.5) x 5 seeds (1-5) x 7 methods
+  = 945 runs, 189 summary cells. Seeds change only which rows are corrupted. The 100 base rows
+  are fixed per format, so spread across seeds understates real variance.
+- **Reproduce.**
+  `PYTHONPATH=src python -m datarepair.runner --formats date time isbn --out results`
+  (about 5 minutes; the two scikit-learn methods dominate the run time).
+- **Metrics** (`metrics.py`): detection P/R/F1 (row level), localisation P/R/F1 (character
+  position level), `repair_exact` (match to the original, over corrupted rows only),
+  `damage_rate` (clean rows that were changed), `edit_dist_reduction` (mean edit distance
+  removed per corrupted row), `valid_rate` (outputs passing the format validator).
+- **Fixed priors, not tuned.** 5% class-support threshold, n-gram order 3, add-k k = 0.1,
+  threshold 0.02 for both the n-gram and masked predictors, 5 folds, seed 1. None was tuned on
+  scored data.
+
+## 2. Methods
+
+| # | Method | Idea | Handles insertion/deletion |
+|---|---|---|---|
+| 1 | `do_nothing` | Return rows unchanged. Floor. | no |
+| 2 | `position_consensus` | Per position, accept character classes held by at least 5% of rows. Replace unaccepted characters with the modal character; truncate or pad to modal width. | no (shifts) |
+| 3 | `shape_template` | Same template and detection. Repair by minimum-cost alignment to the template. | yes |
+| 4 | `nearest_neighbour` | Rows conforming to the template are "likely clean". Replace each other row with its nearest likely-clean row by edit distance. | n/a |
+| 5 | `ngram_lm` | Character trigram model trained on the corrupted rows. Flag characters with probability below 0.02; replace with the likeliest character given the repaired prefix; truncate if end-of-string is likeliest. | partly (truncation) |
+| 6a | `masked_lr` | Mask each position, predict it from one-hot characters at all other positions with logistic regression. Out-of-fold predictions. Flag if observed probability below 0.02. | no |
+| 6b | `masked_rf` | Same with a 50-tree random forest. | no |
+| 7 | beta-Max / eRepair | Reference numbers from the paper only (section 6). | n/a |
+
+## 3. Headline results (p = 0.3, mean over 5 seeds)
+
+`repair_exact` (higher is better). Full tables with standard deviations are in the appendix.
+
+| method | date single | time single | isbn single | date triple | time triple | isbn triple |
+|---|---|---|---|---|---|---|
+| do_nothing | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
+| position_consensus | 0.59 | 0.51 | 0.42 | 0.03 | 0.00 | 0.00 |
+| shape_template | 0.59 | 0.51 | 0.42 | 0.31 | 0.18 | 0.06 |
+| nearest_neighbour | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
+| ngram_lm | 0.11 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
+| masked_lr | 0.30 | 0.32 | 0.14 | 0.01 | 0.00 | 0.00 |
+| masked_rf | 0.30 | 0.28 | 0.18 | 0.01 | 0.00 | 0.00 |
+
+`damage_rate` (lower is better; fraction of clean rows altered):
+
+| method | date single | time single | isbn single | date triple | time triple | isbn triple |
+|---|---|---|---|---|---|---|
+| position_consensus, shape_template, nearest_neighbour | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
+| ngram_lm | 0.03 | 0.00 | 0.00 | 0.03 | 0.00 | 0.00 |
+| masked_lr | 0.36 | 0.35 | 0.75 | 0.38 | 0.35 | 0.70 |
+| masked_rf | 0.53 | 0.42 | 0.53 | 0.54 | 0.45 | 0.63 |
+
+Detection F1 is 1.00 (std 0.00) for `position_consensus`, `shape_template` and
+`nearest_neighbour` in every cell. `ngram_lm` is 0.11-0.53, masked predictors 0.53-0.71.
+
+## 4. Observations
+
+Numbered for citation in slides. Each states what was measured, then the reading.
+
+1. **Detection on the DB corruption is solved by a trivial rule.** Three methods reach detection
+   F1 = 1.00 at every level, rate and format. The cause is the corruption generator: every mutant
+   contains a symbol from `^ ! & $ %`, none of which occur in clean data, and
+   `test_mutation_db_loads` confirms that no mutant passes the validator. Detection here measures
+   "contains an odd symbol", not format knowledge. This is the shortcut named in Phase 4.
+2. **Single-character repair is capped near 0.4-0.6 for template methods.** Delimiters and
+   appended junk are recoverable exactly. A corrupted digit is not: any digit is plausible, so the
+   modal digit rarely equals the original. The ordering date (0.59) > time (0.51) > isbn (0.42)
+   is consistent with the share of non-digit positions, but that explanation was not isolated by an
+   experiment.
+3. **Alignment matters once length changes.** On triple corruption `position_consensus` drops to
+   0.00-0.03 exact and its edit-distance reduction goes negative (date -0.51). `shape_template`
+   keeps 0.31 / 0.18 / 0.06 and a positive reduction (date +1.48). Insertions and deletions shift
+   every later character, which only an alignment step handles.
+4. **Whole-row replacement does not restore the original.** `nearest_neighbour` swaps in a
+   different valid row. Exact repair is 0.00 everywhere. It increases edit distance on single
+   corruptions (date -1.27, isbn -5.20). The output validates, but the data is wrong. This shows
+   that a validity check alone is a misleading success measure (see section 6).
+5. **The n-gram model detects poorly but precisely.** Precision is 0.78-1.00 when it flags, recall
+   is low (detection F1 0.11-0.53). Without position information a trigram cannot tell a
+   corrupted digit from a rare valid one, and a symbol in a sparse context is smoothed to a
+   non-trivial probability.
+6. **Classical masked predictors damage clean data.** `masked_lr` alters 35-75% of clean rows and
+   `masked_rf` 42-63%. All of this damage is concentrated on digit positions: in a diagnostic on
+   date/single/p=0.3/seed 1, delimiter positions and the fixed `20` prefix had zero false
+   positives, digit positions had 7-13% each. With about 80 training rows per fold a random digit
+   is unpredictable, so valid digits look improbable under the fixed 0.02 threshold. No bug was
+   found. Predictions are out-of-fold, tested by `test_masked_predictions_are_out_of_fold`.
+   A learned method must control this failure mode, because changing good data is worse than
+   leaving bad data alone.
+7. **Exact-match repair stays near zero for every method on triple corruption except
+   `shape_template`.** Three consecutive mutations remove most of the recoverable information.
+8. **Corruption rate effect on `shape_template` is mixed.** Date single: exact repair 0.54, 0.59,
+   0.64 at p = 0.1, 0.3, 0.5. Date triple: 0.30, 0.31, 0.17. Damage stays 0.00. I tested one
+   explanation, that injected symbols leak into the learned template at high p, and it explains
+   little: a symbol class was accepted at a position in only 1 of 5 seeds at p = 0.5 and in none
+   at p = 0.1 or 0.3. The drop at triple / p = 0.5 is **not diagnosed**.
+9. **Variance across seeds is small on the template methods** (standard deviation 0.00 for
+   detection) and larger on `ngram_lm` (up to 0.11). Because the 100 base rows are fixed, treat
+   these spreads as a lower bound.
+10. **Reference-metric mismatch.** The paper's "repaired" appears to mean "output accepted by
+    the validator". Our `valid_rate` is the comparable number, `repair_exact` is not. For example
+    `nearest_neighbour` has a high valid rate and 0.00 exact repair.
+
+## 5. Success criteria derived from the baselines
+
+**The bar to clear** (best baseline per cell, p = 0.3, mean over seeds):
+
+| cell | best exact repair | method | damage of that method |
+|---|---|---|---|
+| date single | 0.59 | position_consensus / shape_template | 0.00 |
+| time single | 0.51 | position_consensus / shape_template | 0.00 |
+| isbn single | 0.42 | position_consensus / shape_template | 0.00 |
+| date triple | 0.31 | shape_template | 0.00 |
+| time triple | 0.18 | shape_template | 0.00 |
+| isbn triple | 0.06 | shape_template | 0.00 |
+
+**Problem with the existing roadmap exit criterion (important).** Phase 2 says "detection beats
+baselines 2-5 at 30% corruption". On the DB corruption three baselines already score F1 = 1.00,
+so no method can beat them. The criterion as written is unattainable. Proposed restatement:
+
+- **Phase 2 (DB corruption):** detection F1 at least 0.95, with damage rate at most 0.02, and the
+  learned signature must be readable as rules. A "beat" claim is made only on hard mode.
+- **Phase 3 (repair):** `repair_exact` not below the best baseline in each cell above (paired
+  across seeds), damage rate at most 0.02. Beating the baseline on triple (0.31 / 0.18 / 0.06)
+  is the more informative target.
+- **Phase 4 (hard mode):** the model must clearly beat a probe that sees only "contains one of
+  `^ ! & $ %`". The template baselines must be re-run on the harder corruption, and their ordering
+  may change. Expect all methods to degrade, and report it.
+- **Always:** damage rate is a hard constraint, not a secondary metric. Two baselines show how
+  easily repair methods damage clean rows.
+
+These thresholds are proposals. Setting the final criteria is a "what do results mean / claims"
+decision and goes to Opus review before it is fixed in the roadmap.
+
+## 6. Paper reference numbers (baseline 7)
+
+Source: `data/betaMax-paper-Lisensed/ASE_beta_max_repairer.pdf` ("Maximal Format-Free Data
+Repair"), text extracted and key figures spot-checked against the extracted text.
+
+- **Headline:** beta-Max repairs **86.9% (782/900)** of corrupt records, eRepair **60.2%
+  (542/900)**, Table 2, 50 test records per format and level, 300 s timeout per record. The earlier
+  roadmap value of 83% was wrong and has been corrected.
+- **Definition:** "repaired" is not defined explicitly. Algorithm 4 returns a candidate when the
+  oracle (validator) accepts it. The paper does not compare repairs with the original string.
+  Exact match, RecO, RecB, BR and OR do not appear in the paper (they come from the artifact
+  scripts).
+- **Quality over repaired records only:** mean Levenshtein distance 2.61 (beta-Max) vs 1.82
+  (eRepair); data recovery 91% vs 93%.
+- **Per-format repaired counts of 50 (single / double / triple):**
+
+| format | beta-Max | eRepair |
+|---|---|---|
+| date | 50 / 50 / 50 | 15 / 11 / 9 |
+| time | 50 / 50 / 50 | 19 / 13 / 10 |
+| isbn | 50 / 50 / 50 | 50 / 50 / 37 |
+
+- **Not in the paper:** ddmax numbers, pathfile results, seeds or repetitions, whether a timeout
+  counts as a failure, JSON repaired counts.
+- **Comparison caveat.** The paper's corruption and metric differ from ours (validator
+  acceptance, a 50/50 split of 100 strings, repaired records only). Use it as context, never as a
+  like-for-like row in our results table. Compare against our `valid_rate` if a number is needed.
+
+## 7. Limitations of this evidence
+
+- 100 base strings per format, fixed across seeds. Seed spread underestimates variance.
+- Only date, time and isbn. ipv4, ipv6, url and pathfile are Phase 5.
+- All corruption is the DB symbol injection, so every detection result is shortcut-prone
+  (observation 1).
+- No hyperparameter tuning was done. The masked predictors in particular might behave differently
+  with a tuned threshold. That would need a held-out split of the dataset, never the scored rows.
+- No statistical tests yet. Comparisons above are on means with standard deviation only.
+- Interpretations in section 4 observation 2 and the cause of observation 8 are untested.
+
+## 8. Suggested slide outline
+
+1. Problem: learn a format from the data, repair what deviates.
+2. Setup: data, corruption levels, metrics (section 1).
+3. Baselines in one table (section 2).
+4. Headline: detection looks solved, and why that is a warning (obs 1).
+5. Repair ceiling and the value of alignment (obs 2, 3; section 3 tables).
+6. Failure modes: whole-row swap (obs 4), damage from classical predictors (obs 6).
+7. Success criteria for the learned model (section 5), including the broken exit criterion.
+8. Where the field stands: paper reference (section 6) and the metric mismatch.
+9. Next: hard-mode corruption (Phase 4) and the signature learner (Phase 2).
+
+## Appendix: full tables, p = 0.3, mean ± standard deviation over seeds 1-5
+
+Rows are methods. Columns are formats. One block per mutation level.
+
+
+### detect_f1
+
+**single**
+
+| method | date | time | isbn |
+|---|---|---|---|
+| do_nothing | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| position_consensus | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
+| shape_template | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
+| nearest_neighbour | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
+| ngram_lm | 0.41 ± 0.09 | 0.11 ± 0.05 | 0.12 ± 0.04 |
+| masked_lr | 0.69 ± 0.03 | 0.68 ± 0.06 | 0.53 ± 0.01 |
+| masked_rf | 0.60 ± 0.03 | 0.63 ± 0.05 | 0.60 ± 0.03 |
+
+**double**
+
+| method | date | time | isbn |
+|---|---|---|---|
+| do_nothing | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| position_consensus | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
+| shape_template | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
+| nearest_neighbour | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
+| ngram_lm | 0.44 ± 0.04 | 0.16 ± 0.07 | 0.16 ± 0.03 |
+| masked_lr | 0.68 ± 0.05 | 0.69 ± 0.03 | 0.54 ± 0.01 |
+| masked_rf | 0.62 ± 0.04 | 0.66 ± 0.03 | 0.59 ± 0.02 |
+
+**triple**
+
+| method | date | time | isbn |
+|---|---|---|---|
+| do_nothing | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| position_consensus | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
+| shape_template | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
+| nearest_neighbour | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
+| ngram_lm | 0.53 ± 0.11 | 0.17 ± 0.06 | 0.12 ± 0.07 |
+| masked_lr | 0.69 ± 0.04 | 0.71 ± 0.02 | 0.55 ± 0.01 |
+| masked_rf | 0.61 ± 0.03 | 0.65 ± 0.02 | 0.58 ± 0.01 |
+
+### locate_f1
+
+**single**
+
+| method | date | time | isbn |
+|---|---|---|---|
+| do_nothing | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| position_consensus | 0.99 ± 0.01 | 1.00 ± 0.00 | 1.00 ± 0.00 |
+| shape_template | 0.99 ± 0.01 | 1.00 ± 0.00 | 1.00 ± 0.00 |
+| nearest_neighbour | 0.51 ± 0.03 | 0.48 ± 0.01 | 0.24 ± 0.00 |
+| ngram_lm | 0.34 ± 0.08 | 0.11 ± 0.05 | 0.12 ± 0.04 |
+| masked_lr | 0.54 ± 0.02 | 0.53 ± 0.04 | 0.32 ± 0.01 |
+| masked_rf | 0.44 ± 0.03 | 0.53 ± 0.06 | 0.39 ± 0.03 |
+
+**double**
+
+| method | date | time | isbn |
+|---|---|---|---|
+| do_nothing | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| position_consensus | 0.57 ± 0.01 | 0.64 ± 0.02 | 0.52 ± 0.04 |
+| shape_template | 0.83 ± 0.05 | 0.87 ± 0.03 | 0.84 ± 0.06 |
+| nearest_neighbour | 0.62 ± 0.03 | 0.63 ± 0.02 | 0.38 ± 0.01 |
+| ngram_lm | 0.25 ± 0.03 | 0.11 ± 0.05 | 0.10 ± 0.02 |
+| masked_lr | 0.47 ± 0.03 | 0.48 ± 0.03 | 0.33 ± 0.03 |
+| masked_rf | 0.41 ± 0.03 | 0.44 ± 0.04 | 0.35 ± 0.04 |
+
+**triple**
+
+| method | date | time | isbn |
+|---|---|---|---|
+| do_nothing | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| position_consensus | 0.61 ± 0.06 | 0.67 ± 0.01 | 0.63 ± 0.03 |
+| shape_template | 0.88 ± 0.03 | 0.90 ± 0.03 | 0.83 ± 0.03 |
+| nearest_neighbour | 0.70 ± 0.03 | 0.70 ± 0.01 | 0.47 ± 0.01 |
+| ngram_lm | 0.27 ± 0.04 | 0.10 ± 0.05 | 0.05 ± 0.03 |
+| masked_lr | 0.49 ± 0.05 | 0.53 ± 0.03 | 0.41 ± 0.04 |
+| masked_rf | 0.43 ± 0.05 | 0.48 ± 0.05 | 0.42 ± 0.04 |
+
+### repair_exact
+
+**single**
+
+| method | date | time | isbn |
+|---|---|---|---|
+| do_nothing | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| position_consensus | 0.59 ± 0.05 | 0.51 ± 0.09 | 0.42 ± 0.07 |
+| shape_template | 0.59 ± 0.05 | 0.51 ± 0.09 | 0.42 ± 0.07 |
+| nearest_neighbour | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| ngram_lm | 0.11 ± 0.07 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| masked_lr | 0.30 ± 0.02 | 0.32 ± 0.04 | 0.14 ± 0.07 |
+| masked_rf | 0.30 ± 0.03 | 0.28 ± 0.07 | 0.18 ± 0.03 |
+
+**double**
+
+| method | date | time | isbn |
+|---|---|---|---|
+| do_nothing | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| position_consensus | 0.05 ± 0.04 | 0.05 ± 0.03 | 0.00 ± 0.00 |
+| shape_template | 0.28 ± 0.11 | 0.28 ± 0.08 | 0.20 ± 0.02 |
+| nearest_neighbour | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| ngram_lm | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| masked_lr | 0.07 ± 0.02 | 0.03 ± 0.02 | 0.00 ± 0.00 |
+| masked_rf | 0.04 ± 0.01 | 0.03 ± 0.03 | 0.00 ± 0.00 |
+
+**triple**
+
+| method | date | time | isbn |
+|---|---|---|---|
+| do_nothing | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| position_consensus | 0.03 ± 0.02 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| shape_template | 0.31 ± 0.05 | 0.18 ± 0.06 | 0.06 ± 0.04 |
+| nearest_neighbour | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| ngram_lm | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| masked_lr | 0.01 ± 0.03 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| masked_rf | 0.01 ± 0.02 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+
+### damage_rate
+
+**single**
+
+| method | date | time | isbn |
+|---|---|---|---|
+| do_nothing | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| position_consensus | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| shape_template | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| nearest_neighbour | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| ngram_lm | 0.03 ± 0.01 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| masked_lr | 0.36 ± 0.02 | 0.35 ± 0.06 | 0.75 ± 0.02 |
+| masked_rf | 0.53 ± 0.04 | 0.42 ± 0.05 | 0.53 ± 0.10 |
+
+**double**
+
+| method | date | time | isbn |
+|---|---|---|---|
+| do_nothing | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| position_consensus | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| shape_template | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| nearest_neighbour | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| ngram_lm | 0.04 ± 0.01 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| masked_lr | 0.39 ± 0.07 | 0.39 ± 0.05 | 0.73 ± 0.04 |
+| masked_rf | 0.53 ± 0.10 | 0.45 ± 0.06 | 0.61 ± 0.05 |
+
+**triple**
+
+| method | date | time | isbn |
+|---|---|---|---|
+| do_nothing | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| position_consensus | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| shape_template | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| nearest_neighbour | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| ngram_lm | 0.03 ± 0.01 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| masked_lr | 0.38 ± 0.09 | 0.35 ± 0.04 | 0.70 ± 0.04 |
+| masked_rf | 0.54 ± 0.07 | 0.45 ± 0.04 | 0.63 ± 0.04 |
+
+### edit_dist_reduction
+
+**single**
+
+| method | date | time | isbn |
+|---|---|---|---|
+| do_nothing | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| position_consensus | 0.61 ± 0.07 | 0.58 ± 0.08 | 0.42 ± 0.07 |
+| shape_template | 0.61 ± 0.07 | 0.58 ± 0.08 | 0.42 ± 0.07 |
+| nearest_neighbour | -1.27 ± 0.09 | -1.63 ± 0.05 | -5.20 ± 0.13 |
+| ngram_lm | -0.08 ± 0.20 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| masked_lr | 0.07 ± 0.02 | 0.13 ± 0.13 | -0.74 ± 0.11 |
+| masked_rf | -0.06 ± 0.09 | 0.13 ± 0.17 | -0.30 ± 0.15 |
+
+**double**
+
+| method | date | time | isbn |
+|---|---|---|---|
+| do_nothing | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| position_consensus | -1.03 ± 0.28 | -0.89 ± 0.46 | -1.71 ± 0.26 |
+| shape_template | 0.75 ± 0.16 | 0.71 ± 0.19 | 0.53 ± 0.15 |
+| nearest_neighbour | -0.51 ± 0.15 | -1.01 ± 0.08 | -4.45 ± 0.17 |
+| ngram_lm | -0.25 ± 0.14 | -0.03 ± 0.06 | -0.08 ± 0.09 |
+| masked_lr | -0.43 ± 0.34 | -0.52 ± 0.12 | -1.54 ± 0.21 |
+| masked_rf | -0.59 ± 0.25 | -0.93 ± 0.18 | -1.37 ± 0.21 |
+
+**triple**
+
+| method | date | time | isbn |
+|---|---|---|---|
+| do_nothing | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| position_consensus | -0.51 ± 0.38 | -0.33 ± 0.10 | -1.59 ± 0.10 |
+| shape_template | 1.48 ± 0.33 | 1.42 ± 0.17 | 0.56 ± 0.17 |
+| nearest_neighbour | 0.21 ± 0.17 | -0.39 ± 0.11 | -3.83 ± 0.13 |
+| ngram_lm | -0.15 ± 0.16 | -0.08 ± 0.07 | -0.07 ± 0.15 |
+| masked_lr | -0.41 ± 0.33 | -0.29 ± 0.09 | -1.33 ± 0.30 |
+| masked_rf | -0.59 ± 0.36 | -0.53 ± 0.23 | -1.23 ± 0.29 |
+
+### valid_rate
+
+**single**
+
+| method | date | time | isbn |
+|---|---|---|---|
+| do_nothing | 0.70 ± 0.00 | 0.70 ± 0.00 | 0.70 ± 0.00 |
+| position_consensus | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
+| shape_template | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
+| nearest_neighbour | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
+| ngram_lm | 0.77 ± 0.02 | 0.72 ± 0.01 | 0.72 ± 0.01 |
+| masked_lr | 0.98 ± 0.02 | 0.98 ± 0.02 | 1.00 ± 0.01 |
+| masked_rf | 0.96 ± 0.02 | 0.96 ± 0.04 | 0.96 ± 0.04 |
+
+**double**
+
+| method | date | time | isbn |
+|---|---|---|---|
+| do_nothing | 0.70 ± 0.00 | 0.70 ± 0.00 | 0.70 ± 0.00 |
+| position_consensus | 0.90 ± 0.10 | 0.96 ± 0.09 | 0.96 ± 0.08 |
+| shape_template | 0.98 ± 0.02 | 1.00 ± 0.01 | 0.98 ± 0.04 |
+| nearest_neighbour | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
+| ngram_lm | 0.70 ± 0.01 | 0.70 ± 0.00 | 0.70 ± 0.00 |
+| masked_lr | 0.79 ± 0.02 | 0.78 ± 0.02 | 0.76 ± 0.01 |
+| masked_rf | 0.78 ± 0.02 | 0.77 ± 0.01 | 0.75 ± 0.01 |
+
+**triple**
+
+| method | date | time | isbn |
+|---|---|---|---|
+| do_nothing | 0.70 ± 0.00 | 0.70 ± 0.00 | 0.70 ± 0.00 |
+| position_consensus | 0.95 ± 0.11 | 1.00 ± 0.00 | 1.00 ± 0.00 |
+| shape_template | 0.97 ± 0.06 | 1.00 ± 0.00 | 1.00 ± 0.00 |
+| nearest_neighbour | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
+| ngram_lm | 0.70 ± 0.00 | 0.70 ± 0.00 | 0.70 ± 0.00 |
+| masked_lr | 0.75 ± 0.02 | 0.77 ± 0.03 | 0.75 ± 0.02 |
+| masked_rf | 0.74 ± 0.02 | 0.75 ± 0.02 | 0.74 ± 0.02 |
