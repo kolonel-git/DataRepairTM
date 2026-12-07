@@ -1,0 +1,262 @@
+# Decision log
+
+Running record of technical decisions, the code changes they caused, and the reasons. Newest
+entries go at the end of each section. Entries are never rewritten; if a decision is reversed, add
+a new entry that supersedes it and mark the old one `Superseded by D-xxx`.
+
+## How entries are written
+
+Each entry has: **Decision**, **Why**, **Alternatives rejected**, **Consequences / risks**,
+**Code** (files touched), and **Status** (`accepted`, `pending`, `superseded`).
+"Evidence" names the test or measurement that supports the reasoning. Where the reasoning is a
+belief that has not been tested, the entry says so.
+
+Model attribution follows `docs/MODEL_POLICY.md`. Unless stated, work was done by the default model
+(Sonnet 5.5) in the main session.
+
+---
+
+## A. Phase 0: harness (inherited; recorded from code and docstrings)
+
+### D-001 Ground truth comes from the DB `original_text`
+- **Decision:** clean rows are the DB originals, never `data/combined/<fmt>.txt`.
+- **Why:** `combined/url.txt` keeps spaces that the DB originals encode as `%20`, so 9 of its 100
+  rows fail validation. Evidence: `test_combined_url_file_has_invalid_rows`.
+- **Code:** `data.py::make_dataset`. **Status:** accepted (also a CLAUDE.md convention).
+
+### D-002 Dataset construction
+- **Decision:** a seeded `random.Random(seed)` picks `round(rate * 100)` rows to take their
+  mutated text. Seeds start at 1; seed 0 is rejected.
+- **Why:** deterministic and exact corruption rate. Seed convention is forced by TMU later
+  (CLAUDE.md).
+- **Consequence:** seeds change only which rows are corrupted. The 100 base strings are fixed, so
+  seed spread understates real variance (also recorded in `BASELINES.md`).
+- **Code:** `data.py`. **Status:** accepted.
+
+### D-003 Strip only the trailing newline from DB text
+- **Why:** a mutation can replace the newline with a symbol, which then appears as an appended
+  character that must be kept (`data.py::load_mutations` docstring).
+- **Status:** accepted.
+
+### D-004 Validators are Python ports of the artifact's RE2 patterns, scoring only
+- **Why:** used for `valid_rate`, never for training, so no ground-truth leakage into methods.
+- **Risk:** some "valid" strings are semantically wrong (`2051-12-32`), so exact match to the
+  original is the main repair metric.
+- **Code:** `formats.py`. **Status:** accepted.
+
+### D-005 Metric defaults and edit-position convention
+- **Decision:** if a method gives no `flagged`/`suspects`, flagged means "output differs from
+  input" and suspects are the changed positions. Edit positions use `difflib` alignment; a
+  deletion is marked at the character now in that place, clamped to the last index.
+- **Why:** gives every method a score without extra interface. The convention is stated as
+  well-defined, not unique truth (`metrics.py` docstring).
+- **Risk:** a method that rewrites a whole row gets inflated localisation false positives.
+- **Code:** `metrics.py`. **Status:** accepted.
+
+---
+
+## B. Phase 1: runner and baselines (2026-12-06 session)
+
+### D-006 Methods receive only the input rows
+- **Decision:** a method is `rows -> Repair`. It never gets `Dataset`, `clean` or the corruption
+  mask.
+- **Why:** evaluation integrity. Passing the dataset object would let any method read ground
+  truth by accident. The interface makes leakage impossible rather than relying on discipline.
+- **Alternatives rejected:** passing `Dataset` (leak risk); passing rows plus the validator
+  (would let methods use the validator for training, which Phase 0 forbids).
+- **Evidence:** `test_methods_see_only_rows_and_are_scored_on_shared_data`.
+- **Code:** `api.py`, `runner.py`. **Status:** accepted.
+
+### D-007 One dataset per cell, shared by all methods
+- **Why:** methods are compared on identical inputs, so a difference cannot come from a different
+  corruption draw. Also avoids rebuilding each dataset per method.
+- **Code:** `runner.py::run_grid`. **Status:** accepted.
+
+### D-008 Summaries are mean and sample standard deviation over seeds; NaN skipped
+- **Why:** roadmap Phase 6 asks for means with spread. NaN arises only when a metric is undefined
+  (for example `repair_exact` with no corrupted rows), and averaging NaN would hide the other seeds.
+- **Risk:** with 5 seeds the standard deviation is itself noisy.
+- **Code:** `runner.py::summarise`. **Status:** accepted.
+
+### D-009 No oracle method inside the runner
+- **Why:** an oracle needs ground truth, which D-006 hides from methods. The oracle is still
+  checked in `test_oracle_scores_perfect`, where the test builds it from `ds.clean` directly.
+- **Status:** accepted.
+
+### D-010 `.gitignore` and untracking bytecode
+- **Decision:** ignore `__pycache__`, `*.pyc`, tool caches, virtualenvs, build output and
+  `results/`. The tracked `.pyc` files from the initial commit are removed from the index by the
+  user (`git rm -r --cached`).
+- **Why:** bytecode in git is noise and differs by Python version (the tracked files were
+  `cpython-314`, while CLAUDE.md pins 3.12). `results/` is regenerable, so it is not committed.
+- **Note:** only the user runs git (CLAUDE.md). **Status:** accepted.
+
+### D-011 `Repair`/`Method` moved to `api.py`
+- **Why:** `baselines.py` needs `Repair`, and `runner.py` needs to import the baselines. With
+  `Repair` in `runner.py` that was a circular import. A tiny shared module is the least invasive
+  fix.
+- **Alternatives rejected:** lazy imports inside functions (hides the dependency).
+- **Code:** `api.py` (new), `runner.py`, `baselines.py`. **Status:** accepted.
+
+### D-012 Baseline scope: fixed-width formats only, two stages
+- **Decision:** baselines 2-5 and 6 target `date`, `time`, `isbn`. Variable-length formats wait
+  for Phase 5.
+- **Why:** roadmap order says Phase 0-1 on date/time/isbn. Template methods assume one modal
+  width, which is false for ipv4/ipv6/url.
+- **Status:** accepted.
+
+### D-013 Template acceptance threshold fixed at 5% per position
+- **Decision:** a character class (digit, or the exact non-digit character) is accepted at a
+  position if at least 5% of modal-length rows carry it there.
+- **Why:** the ISBN check digit `X` appears in 9% of clean rows, so an exact-consensus rule would
+  mark valid ISBNs as corrupt and cause damage. Injected symbols land on a given position in only
+  a few rows at most. 5% separates the two in the data.
+- **Evidence:** `test_isbn_check_digit_x_is_accepted`; zero damage on date/time/isbn single; at
+  p = 0.5 triple a symbol class was accepted at one position in 1 of 5 seeds
+  (checked 2026-12-06).
+- **Risk:** the threshold is a prior chosen after looking at the `X` rate, not tuned on scored
+  rows. It is dataset-informed, so Phase 6 should state it as such. Brittle if a legitimate
+  character class falls below 5%.
+- **Status:** accepted; revisit when ipv4/ipv6/url are added.
+
+### D-014 Template learned from rows of the modal length only
+- **Why:** position statistics are meaningless across rows of different length, and modal-length
+  rows are the bulk. **Risk:** rows shifted by a deletion plus an insertion still pollute counts
+  slightly. **Status:** accepted.
+
+### D-015 Two template baselines that differ only in repair
+- **Decision:** `position_consensus` repairs by position-wise substitution plus truncate/pad.
+  `shape_template` uses the same template and detection but repairs by minimum-cost alignment.
+- **Why:** isolates the value of alignment. Both are listed in the roadmap; making them differ in
+  exactly one component makes the comparison interpretable.
+- **Evidence:** identical on single corruption, diverging on triple (observation 3 in
+  `BASELINES.md`).
+- **Alignment details:** unit cost for substitution, insertion and deletion. Tie-break prefers a
+  diagonal move, then extra row character, then missing character. The tie-break is arbitrary
+  and untested for effect. **Status:** accepted.
+
+### D-016 `nearest_neighbour`: replace only non-conforming rows, ties to the smallest string
+- **Why:** replacing conforming rows would damage clean data and hide the detection effect. The
+  lexicographic tie-break makes output deterministic. The method is kept even though it is weak,
+  because the roadmap lists it and its failure (valid but wrong) is informative (observation 4).
+- **Status:** accepted.
+
+### D-017 `ngram_lm` design and parameters
+- **Decision:** character trigram, add-k with k = 0.1, flag a character at probability below 0.02,
+  substitute the likeliest character given the repaired prefix, truncate if end-of-string is
+  likeliest. Trained on the corrupted rows themselves.
+- **Why:** roadmap item 5. Training on the corrupted data matches the setting (no clean labels).
+  Truncation handles the common appended-symbol corruption without an alignment step.
+- **Risk:** the values (order 3, k, 0.02) are untuned defaults. Result: weak detection. Reported
+  as is.
+- **Status:** accepted.
+
+### D-018 No tuning of baseline parameters on scored data
+- **Decision:** all baseline parameters are fixed a priori. Poor results (n-gram recall, masked
+  predictor damage) are reported, not tuned away.
+- **Why:** evaluation integrity (MODEL_POLICY: never tune on the rows being scored). A tuned
+  baseline would also need a held-out split we have not defined yet.
+- **Consequence:** the baselines may be weaker than their best version. The bar for Phase 2 is
+  therefore the best baseline as built, and the write-up must say the baselines were untuned.
+- **Status:** accepted; tuning becomes allowed only with a held-out split (Phase 6).
+
+### D-019 Masked-position predictor design (baseline 6)
+- **Decision:** one classifier per position, predicting the observed character from one-hot
+  characters at the other positions. Predictions are out-of-fold (5 folds, seed 1). A character is
+  suspect when its predicted probability is below 0.02, and is replaced by the most probable one.
+  Two variants: logistic regression and a 50-tree random forest.
+- **Why:** the roadmap lists "logistic regression / random forest"; two models show the result is
+  not specific to one. **Out-of-fold is essential:** in-sample, a random forest memorises the
+  corrupted character and never flags it.
+- **Alternatives rejected:** predicting the character class instead of the character (cannot
+  produce a repaired string); a single shared model with a position feature (a Phase 2 TM design
+  question, not a baseline one).
+- **Evidence:** `test_masked_predictions_are_out_of_fold`. A diagnostic on date/single/p = 0.3/
+  seed 1 showed false positives only on digit positions.
+- **Result and risk:** damage 35-75% of clean rows. Accepted as a finding, not fixed (D-018).
+- **Code:** `baselines.py`, `pyproject.toml` (optional `baselines` extra). **Status:** accepted.
+
+### D-020 scikit-learn is an optional dependency
+- **Why:** the harness has no runtime dependencies, and Phase 2's TMU needs `numpy<2` and Python
+  3.12, which may conflict with the scikit-learn/numpy 2.x installed here. Tests use
+  `importorskip`. **Status:** accepted; a separate environment for Phase 2 is pending (P-3).
+
+### D-021 Model routing used in this session
+- **Decision:** the code, tests and docs were written in the main (Sonnet) session. One Haiku
+  subagent extracted the beta-Max paper numbers.
+- **Why:** MODEL_POLICY lists implementation as Sonnet and "reading result files and extracting
+  figures" as Haiku. Design here was small and the choices were reversible, so Opus was not
+  escalated to. Test runs and the grid were run inline: they were short, and the policy notes that
+  a cold-start subagent costs more than it saves for tiny tasks.
+- **Verification:** the Haiku report was treated as a claim. I confirmed the 86.9% (782/900) and
+  542 figures and the absence of "83%" as a headline against the extracted paper text. The other
+  tables in that report were not independently re-read.
+- **Status:** accepted. In hindsight the two interpretive documents (`BASELINES.md` sections 4-5)
+  were written by Sonnet and should get the Opus review the policy requires (P-1).
+
+### D-022 Roadmap reference figure corrected: 83% to 86.9%
+- **Why:** the paper's Table 2 total is 782/900 = 86.9%. The 83% in the roadmap was not found in the
+  paper's headline. **Code:** `ROADMAP.md`. **Status:** accepted.
+
+### D-023 Baseline 7 is reference numbers only
+- **Decision:** paper figures are recorded in `BASELINES.md` and never mixed into our results
+  table. Running beta-Max in Docker stays optional.
+- **Why:** the paper's "repaired" means validator acceptance on a different split and repaired
+  records only, while our headline metric is exact match. Placing them side by side would be
+  misleading. **Status:** accepted; adding a labelled reference table is pending the user's call.
+
+### D-024 Test choices that encode expectations
+- `nearest_neighbour` is excluded from the "reduces edit distance" test, because the method is
+  expected to increase edit distance on single corruption; the exclusion is commented in the test.
+- Template tests assert zero damage and full recall on the single level only, because that is
+  where the shortcut makes the claim valid. They do not assert quality on triple.
+- **Status:** accepted.
+
+### D-025 Commit message convention
+- **Decision:** objective, academic wording; no co-author trailers; no mention of tooling.
+- **Why:** user instruction, 2026-12-06. Overrides the default attribution reminder. Only the user
+  runs git; commit text is supplied for them to run. **Status:** accepted.
+
+---
+
+## C. Pending and planned decisions
+
+These are not made yet. Each states the options and who should decide.
+
+- **P-1 Review of interpretation (Opus, pivotal).** `BASELINES.md` sections 4-5 interpret results
+  and propose success criteria. Per MODEL_POLICY these need an Opus review before they go into
+  any write-up. Decide before Phase 2 starts.
+- **P-2 Restating the Phase 2 exit criterion.** "Detection beats baselines 2-5" cannot be met
+  because three baselines score F1 = 1.00. Proposal: detection F1 at least 0.95 with damage at most
+  0.02 on the DB corruption, and a beat-the-baseline claim only on hard mode. Needs Opus review
+  and your approval before `ROADMAP.md` is edited.
+- **P-3 Environment for Phase 2.** TMU needs Python 3.12, `numpy<2`, `scipy<1.14`. The current
+  environment is Python 3.14 with numpy 2.5. Plan: a separate 3.12 virtual environment, with
+  scikit-learn kept optional so the two do not conflict.
+- **P-4 Phase 4 hard-mode corruption generator.** Digit-for-digit substitution, deletion, insertion,
+  swap and truncation from the same clean rows. Design touches evaluation integrity, so it goes
+  to Opus. The shortcut probe (a model that sees only the 5-symbol flag) must be defined first.
+- **P-5 TM formulation for Phase 2.** Per-position TM or one shared TM with a position feature,
+  encoder design, clause and threshold strategy. Opus design task, with `carryover/` as
+  reference only.
+- **P-6 Held-out split for hyperparameters.** Needed before any baseline or TM is tuned
+  (D-018). Define on the dataset rows, never the scored rows. Opus (experiment design).
+- **P-7 Reference table of paper numbers next to results (D-023).** User decision.
+- **P-8 Whether to diagnose the `shape_template` drop at triple, p = 0.5.** Exact repair falls
+  from 0.31 to 0.17 and symbol leakage into the template did not explain it. Low priority unless
+  it affects Phase 3 design.
+
+---
+
+## D. Template for new entries
+
+```
+### D-0NN Short title
+- **Decision:**
+- **Why:**
+- **Alternatives rejected:**
+- **Evidence:** (test, measurement, or "untested belief")
+- **Consequences / risks:**
+- **Code:** (files)
+- **Status:** accepted | pending | superseded by D-0MM
+```
