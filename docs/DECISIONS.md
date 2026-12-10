@@ -328,6 +328,21 @@ Model attribution follows `docs/MODEL_POLICY.md`. Unless stated, work was done b
   documented results stand.
 - **Status:** accepted.
 
+### D-035 Held-out split design received (P-6 design step; proposal only)
+- **What happened:** the split design was sent to the strong-tier reviewer (pivotal experiment
+  design, MODEL_POLICY), read-only, as approved by the user on 2026-12-10. Its recommendation is
+  recorded in `docs/SPLIT_DESIGN.md`: 2-fold swap cross-fitting over originals, a frozen hash-based
+  split, configurations chosen on one fold and scored on the other, paired comparisons against
+  baselines re-run on the same folds, and statistics clustered by original.
+- **Verification by the implementing session:** index alignment across levels (date, time, isbn
+  aligned; ipv4, ipv6, url not), url's 70 unique originals, and the Clopper-Pearson bounds were
+  re-computed and match. The claim that corrupted sets are nested across rates holds in 4 of 5
+  seeds (seed 5 has one exception); the conclusion is unaffected. Power figures and the damage
+  proxy were not re-computed.
+- **Consequence for the approved criteria:** the damage bound (upper 95% bound <= 0.04) is only
+  attainable when pooled over formats per level. Changing the ROADMAP pooling unit needs the user.
+- **Status:** pending user approval; nothing implemented.
+
 ---
 
 ## C. Pending and planned decisions
@@ -345,11 +360,8 @@ These are not made yet. Each states the options and who should decide.
 - **P-5 TM formulation for Phase 2.** Per-position TM or one shared TM with a position feature,
   encoder design, clause and threshold strategy. Opus design task, with `carryover/` as
   reference only.
-- **P-6 Held-out split for hyperparameters.** Needed before any baseline or TM is tuned
-  (D-018). Define on the dataset rows, never the scored rows. Opus (experiment design).
-- **P-7 Reference table of paper numbers next to results (D-023).** User decision.
-- **P-8 (closed 2026-12-07):** the `shape_template` drop at triple, p = 0.5 is explained by the
-  digit class entering delimiter slots (see D-013 update and `BASELINES.md` 4a).
+- **P-6 Held-out split.** Design received (D-035, `docs/SPLIT_DESIGN.md`); waiting for user
+  approval, including the change of the damage-bound pooling unit to per level.
 - **P-9 (closed 2026-12-10, D-027).**
 - **P-10 (closed 2026-12-10, D-028 to D-030).** Still open from it: a tuned masked variant (waits for P-6).
 - **P-11 (closed 2026-12-10, D-033).**
