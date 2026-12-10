@@ -88,3 +88,7 @@ class Coalesced(Scorer):
 register("cotm", Coalesced, [
     {"clauses": c, "maxlit": m, "seed": 1} for c in (500, 2000) for m in (2, 4, 8, 32)
 ])
+
+# Exploratory, post hoc (VARIANT_STUDY deviation 9): the selected V1 configuration trained four
+# times longer. Not part of any selection or gate.
+register("cotm_e60", Coalesced, [{"clauses": 2000, "maxlit": 32, "seed": 1, "epochs": 60}])

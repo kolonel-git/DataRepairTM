@@ -210,5 +210,11 @@ Each entry was written before the affected result was seen.
 8. **V4 repair cut lifted to all formats** (before any V4 result). The revised search needs
    three masked passes per row and step instead of hundreds, so V4's repair stage covers all
    four development formats on its seed-1 datasets (it adds coverage and selects nothing).
+9. **Exploratory training-length check (post hoc, after the G1 results were seen; no claim
+   rests on it).** The Graph TM reached only 0.33 training top-1 at the registered 15 epochs
+   (0.52 at 60 epochs, in-sample, one dataset). To show how much the registered training budget
+   limits the TMs, V1's selected configuration is re-run with 60 epochs (`cotm_e60`) on the
+   seed-1 datasets and compared with `logreg` on the same datasets. Reported separately and
+   labelled exploratory.
 4. **V4 seeding.** The Graph TM has no seed argument; the hypervector draw is seeded with NumPy,
    the GPU random numbers are not. V4 runs are not bit-reproducible.
