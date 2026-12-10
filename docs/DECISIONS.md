@@ -393,6 +393,20 @@ Model attribution follows `docs/MODEL_POLICY.md`. Unless stated, work was done b
 - **Not verified:** bootstrap coverage with few damaged originals (not simulated).
 - **Status:** accepted.
 
+### D-040 Phase 2 TM design received (P-5; proposal only)
+- **What happened:** the TM formulation was designed by the strong-tier model (MODEL_POLICY: TM
+  design is Opus work), read-only, with prototype runs in a scratch directory. Recorded in
+  `docs/TM_DESIGN.md`: one shared multi-class TM over character class with a position feature and
+  an END target, out-of-fold denoising rounds with a 50% drop cap, rules faithfulness as row
+  agreement of the top-k clause set, 48-configuration grid.
+- **Verification by the implementing session:** 9 isbn originals end in `X` (2 in fold A, 7 in
+  fold B); a detection-only method gets damage 0 by construction in `evaluate`. Prototype metrics
+  were not re-run.
+- **Integrity note:** the prototype looked at outcomes on scratch-split data before selection.
+  All date, time and isbn data was already examined in Phase 1 (SPLIT_DESIGN disclosures); this
+  adds the `X` false-flag finding as a known prior, disclosed in the write-up.
+- **Status:** pending user approval of three decisions (TM_DESIGN.md, last section).
+
 ---
 
 ## C. Pending and planned decisions
@@ -407,7 +421,7 @@ These are not made yet. Each states the options and who should decide.
 - **P-4 Phase 4 hard-mode corruption generator.** Digit-for-digit substitution, deletion, insertion,
   swap and truncation from the same clean rows. Design touches evaluation integrity, so it goes
   to Opus. The shortcut probe (a model that sees only the 5-symbol flag) must be defined first.
-- **P-5 TM formulation for Phase 2 (sent to Opus 2026-12-10, D-037).** Per-position TM or one shared TM with a position feature,
+- **P-5 TM formulation for Phase 2 (design received 2026-12-10, D-040; awaiting approval).** Per-position TM or one shared TM with a position feature,
   encoder design, clause and threshold strategy. Opus design task, with `carryover/` as
   reference only.
 - **P-6 (closed 2026-12-10, D-036, D-039).**
