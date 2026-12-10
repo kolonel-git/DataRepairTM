@@ -18,12 +18,19 @@ review that `docs/MODEL_POLICY.md` requires before a claim goes into a write-up.
   deletion. Single already includes insertions. 13 single mutants carry an embedded newline
   (6 date, 7 time). The paper describes consecutive-character corruptions, so these DBs may not
   be the paper's test sets (unverified).
-- **Grid.** 3 formats x 3 levels x 3 rates (p = 0.1, 0.3, 0.5) x 5 seeds (1-5) x 7 methods
-  = 945 runs, 189 summary cells. Seeds change only which rows are corrupted. The 100 base rows
+- **Grid.** 3 formats x 3 levels x 3 rates (p = 0.1, 0.3, 0.5) x 5 seeds (1-5) x 7 baseline
+  methods = 945 runs, 189 summary cells. The full run that also includes the in-sample n-gram
+  variant and the four probes (section 4b) has 12 methods = 1,620 runs. Seeds change only which rows are corrupted. The 100 base rows
   are fixed per format, so spread across seeds understates real variance.
-- **Reproduce.**
+- **Reproduce.** Baselines only (sections 3 and appendix):
   `PYTHONPATH=src python -m datarepair.runner --formats date time isbn --out results`
-  (about 5 minutes; the two scikit-learn methods dominate the run time).
+  Everything in section 4b as well (this is the run behind the current `results/`):
+  `PYTHONPATH=src python -m datarepair.runner --formats date time isbn --methods do_nothing
+  position_consensus shape_template nearest_neighbour ngram_lm masked_lr masked_rf
+  ngram_lm_insample probe_symbol probe_length probe_symbol_or_length probe_position_support
+  --out results`
+  Threshold sweep: `PYTHONPATH=src python scripts/tau_sweep.py --out results/tau_sweep`.
+  Each takes about 5-10 minutes; the two scikit-learn methods dominate the run time.
 - **Metrics** (`metrics.py`): detection P/R/F1 (row level), localisation P/R/F1 (character
   position level), `repair_exact` (match to the original, over corrupted rows only),
   `damage_rate` (clean rows that were changed), `edit_dist_reduction` (mean edit distance
@@ -157,7 +164,8 @@ Additional findings *(reported)*:
 ### 4b. Follow-up measurements (2026-12-10)
 
 All numbers here were produced by this session's code and grid (`results/`, `results/tau_sweep/`)
-and are therefore *verified*. p = 0.3, mean over seeds 1-5.
+and are *verified*. Sentences that interpret them are the implementing session's reading and have
+not been reviewed; they are marked *(reading)*. p = 0.3, mean over seeds 1-5.
 
 **N-gram: in-sample vs leave-one-out.** Cells are detection recall / detection F1 / damage rate.
 
@@ -212,8 +220,8 @@ across rates is 0.10-0.76 and is bounded by the corruption rate, so the earlier 
 
 - `probe_symbol_or_length` scores 1.00 in every cell and equals the template methods' flags.
 - `probe_position_support` uses **no** knowledge of the corruption generator and still reaches
-  0.92-1.00 on the DB corruption. Any character that is rare at its position betrays a mutant.
-  Detection on this data needs no learned model at all.
+  0.92-1.00 on the DB corruption. *(reading)* Any character that is rare at its position betrays
+  a mutant, so detection on this data appears not to need a learned model.
 - `probe_length` alone gets 0.15-0.30 on single and 0.75-0.89 on double/triple.
 
 **New metrics.** Left block: `row_accuracy` (fraction of *all* rows equal to the original; do
@@ -230,7 +238,7 @@ Columns: single date / time / isbn, then triple date / time / isbn.
 | masked_lr | 0.54 | 0.55 | 0.22 | 0.44 | 0.45 | 0.21 | 0.95 | 0.93 | 0.99 | 0.16 | 0.23 | 0.16 |
 | masked_rf | 0.42 | 0.49 | 0.38 | 0.32 | 0.38 | 0.26 | 0.90 | 0.90 | 0.87 | 0.13 | 0.15 | 0.14 |
 
-- **Only the two template methods beat doing nothing on row accuracy.** `shape_template` reaches
+- *(reading)* **Only the two template methods beat doing nothing on row accuracy.** `shape_template` reaches
   0.72-0.88. `nearest_neighbour` exactly equals the floor (0.70), and `ngram_lm`, `masked_lr` and
   `masked_rf` fall below it, so applying them makes the dataset worse overall.
 - `valid_rate_corrupted` reproduces the review: the template methods and nearest neighbour reach
@@ -270,6 +278,28 @@ so no method can beat them. The criterion as written is unattainable. Proposed r
 These thresholds are proposals. Setting the final criteria is a "what do results mean / claims"
 decision and goes to Opus review before it is fixed in the roadmap.
 
+**Superseded by the review (2026-12-07); replacement pending approval (P-11).** The review found
+the proposals above untestable as written: five seeds share the same 100 base strings, so
+"paired across seeds" has almost no power, "not below baseline" needs a non-inferiority margin,
+and a probe that sees only the five symbols scores zero by construction on symbol-free hard mode.
+Its replacement wording, **not yet approved**:
+
+- **Phase 2:** (i) sanity gate on DB corruption: detection F1 at least 0.95 and damage at most
+  0.02, stating that the symbol-or-length rule also passes it; (ii) the extracted rules alone
+  reproduce at least 95% of the model's row flags; (iii) evidence claim on hard-mode corruption at
+  p = 0.3: detection F1 exceeds the best of {length-only, per-position support, leave-one-out
+  n-gram} by at least 0.05 on date and time, paired bootstrap over base strings, 95% CI excluding
+  0; isbn digit substitution reported as a negative control.
+- **Phase 3:** `repair_exact` non-inferior to `shape_template` with margin 0.05, pooled over
+  formats per level (one-sided paired bootstrap over distinct mutants); damage at most 0.02 with
+  upper 95% bound at most 0.04; report the clean-template ceiling next to each number;
+  superiority only where the CI excludes 0.
+- **Phase 4:** no symbol alphabet; length-preserving and length-changing operations reported
+  separately; the model must beat the symbol-or-length rule and the per-position support probe as
+  in Phase 2 (iii); each score shown as a fraction of the format's detectability ceiling.
+- **Added 2026-12-10:** `probe_position_support` (detection F1 0.92-1.00 on the DB corruption,
+  no generator knowledge) is the reference detector any Phase 4 "beat" claim must clear.
+
 ## 6. Paper reference numbers (baseline 7)
 
 Source: `data/betaMax-paper-Lisensed/ASE_beta_max_repairer.pdf` ("Maximal Format-Free Data
@@ -307,7 +337,8 @@ Repair"), text extracted and key figures spot-checked against the extracted text
 - No hyperparameter tuning was done. The masked predictors in particular might behave differently
   with a tuned threshold. That would need a held-out split of the dataset, never the scored rows.
 - No statistical tests yet. Comparisons above are on means with standard deviation only.
-- Interpretations in section 4 observation 2 and the cause of observation 8 are untested.
+- The explanation of section 4 observation 2 is untested (the reviewer's alternative is also
+  only reported). Observation 8 is now diagnosed (section 4a).
 
 ## 8. Suggested slide outline
 
