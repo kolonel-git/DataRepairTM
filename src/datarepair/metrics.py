@@ -63,6 +63,11 @@ def evaluate(
     flagged:  per-row detection verdict. Default: a row is flagged if it was changed.
     suspects: per-row set of suspected positions in the *input* row. Default: the positions
               where the repaired string differs from the input (see `edit_positions`).
+
+    valid_rate counts all rows (do-nothing scores the clean fraction); valid_rate_corrupted
+    counts only the corrupted rows and is the number comparable to validator-acceptance
+    figures. row_accuracy is the fraction of all rows equal to the original: one net score
+    that rewards repair and penalises damage.
     """
     n = len(ds.rows)
     if len(repaired) != n:
@@ -99,6 +104,8 @@ def evaluate(
     else:
         reduction = nan
     valid = sum(is_valid(ds.fmt, r) for r in repaired) / n
+    valid_bad = sum(is_valid(ds.fmt, repaired[i]) for i in bad) / len(bad) if bad else nan
+    row_acc = sum(rep == c for rep, c in zip(repaired, ds.clean)) / n
 
     return {
         "n_rows": n,
@@ -113,4 +120,6 @@ def evaluate(
         "damage_rate": damage,
         "edit_dist_reduction": reduction,
         "valid_rate": valid,
+        "valid_rate_corrupted": valid_bad,
+        "row_accuracy": row_acc,
     }

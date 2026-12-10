@@ -21,6 +21,7 @@ from .api import Method, Repair
 from .data import LEVELS, make_dataset
 from .formats import FIXED_WIDTH, MUTATED_FORMATS
 from .metrics import evaluate
+from .probes import PROBES
 
 DEFAULT_RATES = (0.1, 0.3, 0.5)
 DEFAULT_SEEDS = (1, 2, 3, 4, 5)
@@ -41,6 +42,11 @@ METHODS: dict[str, Method] = {
     "masked_lr": baselines.masked_lr,
     "masked_rf": baselines.masked_rf,
 }
+
+# Not baselines: an ablation variant and detection-only probes (see probes.py). Selectable with
+# --methods but never part of the default baseline set.
+VARIANTS: dict[str, Method] = {"ngram_lm_insample": baselines.ngram_lm_insample}
+ALL: dict[str, Method] = {**METHODS, **VARIANTS, **PROBES}
 
 
 def run_grid(
@@ -97,11 +103,11 @@ def main(argv: Sequence[str] | None = None) -> None:
     ap.add_argument("--levels", nargs="+", default=list(LEVELS), choices=LEVELS)
     ap.add_argument("--rates", nargs="+", type=float, default=list(DEFAULT_RATES))
     ap.add_argument("--seeds", nargs="+", type=int, default=list(DEFAULT_SEEDS))
-    ap.add_argument("--methods", nargs="+", default=list(METHODS), choices=list(METHODS))
+    ap.add_argument("--methods", nargs="+", default=list(METHODS), choices=list(ALL))
     ap.add_argument("--out", type=Path, default=Path("results"))
     args = ap.parse_args(argv)
 
-    results = run_grid({m: METHODS[m] for m in args.methods}, args.formats, args.levels,
+    results = run_grid({m: ALL[m] for m in args.methods}, args.formats, args.levels,
                        args.rates, args.seeds)
     write_csv(results, args.out / "runs.csv")
     summary = summarise(results)
