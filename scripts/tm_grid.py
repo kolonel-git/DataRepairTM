@@ -20,10 +20,10 @@ from pathlib import Path
 for _v in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
     os.environ.setdefault(_v, "1")  # one thread per worker process
 
-from datarepair.data import LEVELS  # noqa: E402
-from datarepair.formats import FIXED_WIDTH  # noqa: E402
-from datarepair.runner import DEFAULT_RATES, DEFAULT_SEEDS  # noqa: E402
-from datarepair.splits import FOLDS, make_fold_dataset  # noqa: E402
+from datarepair.data import LEVELS
+from datarepair.formats import FIXED_WIDTH
+from datarepair.runner import DEFAULT_RATES, DEFAULT_SEEDS
+from datarepair.splits import FOLDS, make_fold_dataset
 
 GRID_AXES = {
     "clauses": (40, 100),
