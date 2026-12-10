@@ -475,6 +475,19 @@ Model attribution follows `docs/MODEL_POLICY.md`. Unless stated, work was done b
   is shared by the primary reference, which the report must state.
 - **Status:** accepted.
 
+### D-045 Phase 2 grid results recorded
+- **What happened:** the approved grid ran to completion (12,960 tasks, 270 minutes). Results in
+  `docs/PHASE2_RESULTS.md`.
+- **Verified:** gate met in 21 of 27 cells (all date and time; isbn only at p = 0.5); every isbn
+  false alarm (303) is a valid `X` row and isbn recall is 1.000; date and time flags identical to
+  `probe_symbol_or_length`; 269 of 270 rule sets pass both faithfulness thresholds; out-of-fold
+  and final flags agree on every row; 42 of 48 configurations give identical flags everywhere; no
+  configuration met the dev false-alarm limit, so the pre-registered fallback chose
+  `c40_T20_s3_th-0.25_r2` on both folds.
+- **Not yet decided (user):** whether Phase 2 closes with the isbn failure disclosed, and how the
+  `X` false alarms are handled before Phase 3 (they would cost about 3% pooled damage).
+- **Status:** recorded; Phase 2 exit decision pending.
+
 ---
 
 ## C. Pending and planned decisions

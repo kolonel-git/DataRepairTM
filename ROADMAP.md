@@ -47,7 +47,7 @@ distinct base strings or mutants, never over seeds (seeds share the same 100 ori
 Prerequisite for every test below: per-row outcomes keyed by original id (the runner saves only
 per-run aggregates today; see DECISIONS P-13).
 
-## Phase 2: Signature learner (the on-the-fly part)  [status: in progress, approved 2026-12-10]
+## Phase 2: Signature learner (the on-the-fly part)  [status: grid run; exit partly met, see docs/PHASE2_RESULTS.md]
 
 - Binary encoding per string: character class and exact character per position, class bigrams,
   length bucket, global flags. Fixed-width formats first (date, time, isbn).
