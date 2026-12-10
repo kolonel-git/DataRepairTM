@@ -207,5 +207,8 @@ Each entry was written before the affected result was seen.
      unchanged, for every scorer (counters, V1, V2, V3, and V4 within its cut), and reported as
      descriptive only: it shows whether a better scorer yields better repair under one fixed
      search, not whether any method repairs well.
+8. **V4 repair cut lifted to all formats** (before any V4 result). The revised search needs
+   three masked passes per row and step instead of hundreds, so V4's repair stage covers all
+   four development formats on its seed-1 datasets (it adds coverage and selects nothing).
 4. **V4 seeding.** The Graph TM has no seed argument; the hypervector draw is seeded with NumPy,
    the GPU random numbers are not. V4 runs are not bit-reproducible.
