@@ -13,8 +13,11 @@ review that `docs/MODEL_POLICY.md` requires before a claim goes into a write-up.
   sees only the strings. It must flag bad rows, locate bad characters and restore the original.
 - **Data.** 100 clean strings per format and the beta-Max mutation DBs. Ground truth is the DB
   `original_text`. Formats in scope: `date`, `time`, `isbn` (fixed width).
-- **Corruption levels.** `single`, `double`, `triple` = 1, 2 or 3 consecutive-character mutations
-  (substitution with one of `^ ! & $ %`, plus insertions and deletions at higher levels).
+- **Corruption levels.** `single`, `double`, `triple` = 1, 2 or 3 mutations at separate positions
+  (not consecutive: e.g. `20&88&11-09`), using substitution with one of `^ ! & $ %`, insertion and
+  deletion. Single already includes insertions. 13 single mutants carry an embedded newline
+  (6 date, 7 time). The paper describes consecutive-character corruptions, so these DBs may not
+  be the paper's test sets (unverified).
 - **Grid.** 3 formats x 3 levels x 3 rates (p = 0.1, 0.3, 0.5) x 5 seeds (1-5) x 7 methods
   = 945 runs, 189 summary cells. Seeds change only which rows are corrupted. The 100 base rows
   are fixed per format, so spread across seeds understates real variance.
@@ -116,6 +119,39 @@ Numbered for citation in slides. Each states what was measured, then the reading
     the validator". Our `valid_rate` is the comparable number, `repair_exact` is not. For example
     `nearest_neighbour` has a high valid rate and 0.00 exact repair.
 
+### 4a. Review corrections (Opus review, 2026-12-07)
+
+An independent review re-ran the grid (685 of 685 sampled runs reproduced) and rechecked each
+observation. The numbers stand. Several explanations do not. Treat these corrections as
+overriding the text of section 4 above. Items marked *verified* were re-checked by the
+implementing session; items marked *reported* are the reviewer's claim, not yet re-checked.
+
+| Obs | Status | Correction |
+|---|---|---|
+| 1 | partly | The shortcut is "contains `^!&$%` OR length differs from modal", not "contains a symbol". The template flags equal this rule on 4500/4500 rows *(verified)*. 2-14% of double/triple mutants contain no symbol *(verified: up to 14/100 at double)*. Symbol-only F1 at p = 0.3 is 1.00 on single, 0.85-1.00 across seeds on double/triple *(verified)*. The three template-based methods share one detector, so this is one result, not three. |
+| 2 | partly | Figures correct. "Capped" is too strong, and the non-digit-share explanation is doubtful: *(reported)* date has the lowest delimiter share of the three yet the highest exact repair. Better explanation *(reported)*: repair depends on the mix of mutation types and on how often the modal fill digit is right (date positions 0-1 are always `20`). Estimated bounds from a leave-one-out field model: about 0.63 / 0.55 / 0.46 against observed 0.59 / 0.51 / 0.42. |
+| 3 | supported | Soften "only an alignment step handles it". |
+| 4 | supported | Exact = 0 is structural: all 100 originals are unique and a corrupted row's original is absent from the dataset. Mark nearest-neighbour localisation as N/A: it supplies no suspects, so they default to every changed position *(reported)*. |
+| 5 | explanation disputed | *(reported)* `ngram_lm` trains on the same rows it scores, so each row's own symbol trigram is in the counts. Out-of-fold or leave-one-out recall is 0.89-1.00 at p = 0.3. This is a baseline asymmetry (the masked predictors are out-of-fold). `ngram_lm` numbers must not be used as a bar until fixed. Precision 0.78-1.00 holds only at p = 0.3. |
+| 6 | explanation disputed | Damage figures correct. *(reported)* A well-calibrated predictor gives an unpredictable digit about 0.1 probability, so the 0.02 threshold alone would not cause this. The cause looks like overconfident probabilities: RF damage is flat from threshold 0.005 to 0.02 (exact-zero probabilities); LR damage drops to 1-2% at 0.005. Report as configuration-specific, with a threshold-sensitivity table. |
+| 7 | partly | Triple mutations are not consecutive *(verified)*. *(reported)* With a clean template, alignment recovers 0.33 / 0.18 / 0.08 on triple, so the other methods fail for lack of alignment, not for lack of recoverable information. |
+| 8 | now diagnosed | The symbol-leak hypothesis was wrong: it tested for extra symbol classes. The template instead accepts the **digit class at delimiter slots** (date position 4 in 5 of 5 seeds, position 7 in 4 of 5; time positions 2 and 5 in 4-5 of 5) at triple, p = 0.5 *(verified)*. Same-length shifted mutants push digits into those slots above the 5% support threshold. *(reported)* With a clean template the same rows repair at 0.32 vs 0.17 (date). The single-level rise 0.54 to 0.64 is within noise (SD about 0.15 at p = 0.1). |
+| 9 | partly | Detection SD is tiny, but repair SD reaches 0.21 at p = 0.1 and n-gram detection SD up to 0.26 *(reported)*. Seeds are not independent replicates. |
+| 10 | partly | Our `valid_rate` includes clean rows (do-nothing scores 0.70), so it is not comparable to the paper. *(reported)* On corrupted rows only, the template methods and nearest neighbour reach about 0.9-1.00, which matches beta-Max's 50/50 on these formats: validity does not discriminate methods here. Add a `valid_rate_corrupted` metric. |
+
+Additional findings *(reported)*:
+
+- All 45 datasets of a format share the same 100 base strings. At p = 0.3, the 150 corrupted
+  instances over five seeds are only about 82 distinct mutants. Tuning on any seed, level or rate
+  therefore leaks into the others. Any held-out split must be made at the base-string level, or on
+  a separate dev format.
+- The data has almost no cross-position structure (only 5 of 100 ISBNs have a valid checksum).
+  Digit-for-digit substitution cannot be detected on isbn. Detectability ceilings for digit
+  substitution are roughly 0.54 (date), 0.40 (time), 0.00 (isbn).
+- A Phase 2 model that sees one row's other positions reduces to the template on the DB
+  corruption. The honest claim there is "matches the template and yields readable rules", not
+  "beats".
+
 ## 5. Success criteria derived from the baselines
 
 **The bar to clear** (best baseline per cell, p = 0.3, mean over seeds):
@@ -129,7 +165,7 @@ Numbered for citation in slides. Each states what was measured, then the reading
 | time triple | 0.18 | shape_template | 0.00 |
 | isbn triple | 0.06 | shape_template | 0.00 |
 
-**Problem with the existing roadmap exit criterion (important).** Phase 2 says "detection beats
+**Problem with the existing roadmap exit criterion (important; confirmed by review, see 4a).** Phase 2 says "detection beats
 baselines 2-5 at 30% corruption". On the DB corruption three baselines already score F1 = 1.00,
 so no method can beat them. The criterion as written is unattainable. Proposed restatement:
 

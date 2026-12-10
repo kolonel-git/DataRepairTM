@@ -117,6 +117,10 @@ Model attribution follows `docs/MODEL_POLICY.md`. Unless stated, work was done b
 - **Risk:** the threshold is a prior chosen after looking at the `X` rate, not tuned on scored
   rows. It is dataset-informed, so Phase 6 should state it as such. Brittle if a legitimate
   character class falls below 5%.
+- **Review update (2026-12-07):** the leak mechanism is different from the one tested above. At
+  triple, p = 0.5 the template accepts the digit class at delimiter slots in most seeds (shifted
+  same-length mutants exceed 5% support), which lowers repair. Disclosure needed: the threshold
+  is a researcher prior informed by the clean `X` rate.
 - **Status:** accepted; revisit when ipv4/ipv6/url are added.
 
 ### D-014 Template learned from rows of the modal length only
@@ -217,6 +221,21 @@ Model attribution follows `docs/MODEL_POLICY.md`. Unless stated, work was done b
 - **Why:** user instruction, 2026-12-06. Overrides the default attribution reminder. Only the user
   runs git; commit text is supplied for them to run. **Status:** accepted.
 
+### D-026 Opus review of baseline interpretation (resolves P-1 in part)
+- **Decision:** the interpretation sections of `BASELINES.md` were reviewed by an Opus subagent
+  (pivotal-work routing, MODEL_POLICY) with a read-only brief. Its report was treated as a claim:
+  the implementing session re-checked the items it could cheaply (symbol-or-length rule, symbol-free
+  mutants, non-consecutive mutations, embedded newlines, digit leak into delimiter slots; all
+  confirmed) and marked the rest as reported in `BASELINES.md` section 4a.
+- **Why:** MODEL_POLICY requires Opus review before claims reach a write-up, and the review found
+  wrong explanations in observations 2, 5, 6, 7 and 8 and a wrong description of the corruption.
+- **Consequences:** `ngram_lm` is trained on the rows it scores, unlike the masked predictors, so
+  it is not a fair bar until it is made out-of-fold. Obs 5 and 6 explanations are disputed, pending
+  re-check. The Phase 2 exit criterion is confirmed unattainable as written.
+- **Not yet done (needs user decision, see P-2, P-9 to P-12):** code changes to `ngram_lm`, new
+  metrics and probes, a base-string-level held-out split, and the ROADMAP edits.
+- **Status:** accepted; review text in `BASELINES.md` 4a.
+
 ---
 
 ## C. Pending and planned decisions
@@ -242,9 +261,20 @@ These are not made yet. Each states the options and who should decide.
 - **P-6 Held-out split for hyperparameters.** Needed before any baseline or TM is tuned
   (D-018). Define on the dataset rows, never the scored rows. Opus (experiment design).
 - **P-7 Reference table of paper numbers next to results (D-023).** User decision.
-- **P-8 Whether to diagnose the `shape_template` drop at triple, p = 0.5.** Exact repair falls
-  from 0.31 to 0.17 and symbol leakage into the template did not explain it. Low priority unless
-  it affects Phase 3 design.
+- **P-8 (closed 2026-12-07):** the `shape_template` drop at triple, p = 0.5 is explained by the
+  digit class entering delimiter slots (see D-013 update and `BASELINES.md` 4a).
+- **P-9 Make `ngram_lm` out-of-fold or leave-one-out** so it matches the masked predictors
+  (reported asymmetry, obs 5). Sonnet work once approved.
+- **P-10 Add probes and metrics** (proposed by the review): symbol-or-length rule, length-only
+  probe, per-position exact-digit support detector, `valid_rate_corrupted`, whole-dataset row
+  accuracy, threshold-sensitivity table for the masked predictors.
+- **P-11 Success criteria wording** proposed by the review (Phase 2 sanity gate plus a hard-mode
+  evidence claim with a paired bootstrap over base strings; Phase 3 non-inferiority margin 0.05
+  and damage at most 0.02; Phase 4 symbol-free corruption). Needs your approval before ROADMAP.md
+  is edited.
+- **P-12 Plan scope decision for you:** the data has almost no cross-position structure, so
+  the honest Phase 2 claim may be "matches the template and yields readable rules" rather than
+  "beats the baselines". Decide whether to keep "beat" claims or reframe.
 
 ---
 
