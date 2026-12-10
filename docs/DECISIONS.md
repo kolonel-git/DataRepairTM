@@ -300,6 +300,34 @@ Model attribution follows `docs/MODEL_POLICY.md`. Unless stated, work was done b
   instruction file, and the user decides that change.
 - **Status:** accepted.
 
+### D-033 Success criteria: match first, improve later (closes P-2, P-11, P-12)
+- **Decision (user, 2026-12-10):** "For the phase 2 part, you can change the success criteria and
+  also change it for the rest of the phases. Don't say you want to beat the baselines yet. Firstly,
+  let's try to match it and also get the readable rules in place. Once we've done that, then we can
+  move on to try and optimize it." Phases 2-5 now have match criteria (non-inferiority, margin
+  0.05; damage at most 0.02; rules reproduce at least 95% of flags). All "beat" and superiority
+  wording moved to a new optimisation stage after Phase 6.
+- **Why:** the review showed the old Phase 2 criterion was unattainable (baselines at F1 1.00)
+  and that the data has little cross-position structure, so "beat" is not a realistic first target.
+- **Details recorded in ROADMAP:** Phase 2 gate states that both probes also pass it; Phase 4 drops
+  the symbol probe as a reference (it scores zero on symbol-free data by construction) and requires
+  re-running baselines and probes on hard mode before the target is set; Phase 5 requires a
+  variable-length baseline first; tests are over distinct base strings or mutants, never seeds.
+- **Code:** `ROADMAP.md`, `docs/BASELINES.md` section 5. **Status:** accepted.
+
+### D-034 Python 3.12 environment for the Tsetlin Machine (closes P-3; updates D-020)
+- **Decision (approved by the user 2026-12-10):** project virtual environment `.venv` (gitignored),
+  created with `uv venv --python 3.12`: Python 3.12.12, tmu 0.8.3, numpy 1.26.4, scipy 1.13.1,
+  scikit-learn 1.10.0. A `tm` extra in `pyproject.toml`; exact versions in
+  `env/requirements-tm.lock.txt`. From now on tests run with `.venv/Scripts/python.exe -m pytest`.
+- **Why:** TMU 0.8.x breaks on NumPy 2 (carryover install notes). One interpreter for all later
+  work avoids results that depend on which environment ran them.
+- **Evidence:** TMU smoke test (XOR, seed 1, uint32 input) reaches accuracy 1.00. All 94 tests
+  pass. The masked, n-gram and template baselines reproduce 36 of 36 checked metrics exactly
+  against the numbers produced under Python 3.14 / numpy 2.5 / scikit-learn 1.9, so the
+  documented results stand.
+- **Status:** accepted.
+
 ---
 
 ## C. Pending and planned decisions
@@ -309,13 +337,8 @@ These are not made yet. Each states the options and who should decide.
 - **P-1 Review of interpretation (Opus, pivotal).** `BASELINES.md` sections 4-5 interpret results
   and propose success criteria. Per MODEL_POLICY these need an Opus review before they go into
   any write-up. Decide before Phase 2 starts.
-- **P-2 Restating the Phase 2 exit criterion.** "Detection beats baselines 2-5" cannot be met
-  because three baselines score F1 = 1.00. Proposal: detection F1 at least 0.95 with damage at most
-  0.02 on the DB corruption, and a beat-the-baseline claim only on hard mode. Needs Opus review
-  and your approval before `ROADMAP.md` is edited.
-- **P-3 Environment for Phase 2.** TMU needs Python 3.12, `numpy<2`, `scipy<1.14`. The current
-  environment is Python 3.14 with numpy 2.5. Plan: a separate 3.12 virtual environment, with
-  scikit-learn kept optional so the two do not conflict.
+- **P-2 (closed 2026-12-10, D-033).**
+- **P-3 (closed 2026-12-10, D-034).**
 - **P-4 Phase 4 hard-mode corruption generator.** Digit-for-digit substitution, deletion, insertion,
   swap and truncation from the same clean rows. Design touches evaluation integrity, so it goes
   to Opus. The shortcut probe (a model that sees only the 5-symbol flag) must be defined first.
@@ -329,14 +352,11 @@ These are not made yet. Each states the options and who should decide.
   digit class entering delimiter slots (see D-013 update and `BASELINES.md` 4a).
 - **P-9 (closed 2026-12-10, D-027).**
 - **P-10 (closed 2026-12-10, D-028 to D-030).** Still open from it: a tuned masked variant (waits for P-6).
-- **P-11 Success criteria wording** proposed by the review (Phase 2 sanity gate plus a hard-mode
-  evidence claim with a paired bootstrap over base strings; Phase 3 non-inferiority margin 0.05
-  and damage at most 0.02; Phase 4 symbol-free corruption). Needs your approval before ROADMAP.md
-  is edited.
-- **P-12 Plan scope decision for you:** the data has almost no cross-position structure, so
-  the honest Phase 2 claim may be "matches the template and yields readable rules" rather than
-  "beats the baselines". Decide whether to keep "beat" claims or reframe.
-
+- **P-11 (closed 2026-12-10, D-033).**
+- **P-12 (closed 2026-12-10, D-033):** match plus readable rules first; optimisation later.
+- **P-13 Per-row outcomes for paired tests.** Non-inferiority tests over distinct base strings
+  need per-row results keyed by original id; the runner stores only per-run aggregates. Needed
+  before any Phase 2/3 exit can be tested. Sonnet work, after the split design (P-6) is agreed.
 ---
 
 ## D. Template for new entries

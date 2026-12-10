@@ -249,6 +249,14 @@ Columns: single date / time / isbn, then triple date / time / isbn.
 
 ## 5. Success criteria derived from the baselines
 
+> **Approved criteria (user decision, 2026-12-10).** Phases 2-5 aim to **match** the best
+> baseline and produce readable rules; no phase claims to beat a baseline. The binding wording is
+> in `ROADMAP.md` ("Success criteria: match first, improve later" and each phase's exit).
+> Superiority claims move to the optimisation stage after Phase 6. The bar table below is still
+> the reference for "match". The two proposal lists further down are kept as history only: the
+> 2026-12-06 list was superseded by the review, and the review's list was adopted in modified
+> (match-only) form.
+
 **The bar to clear** (best baseline per cell, p = 0.3, mean over seeds):
 
 | cell | best exact repair | method | damage of that method |
@@ -278,11 +286,11 @@ so no method can beat them. The criterion as written is unattainable. Proposed r
 These thresholds are proposals. Setting the final criteria is a "what do results mean / claims"
 decision and goes to Opus review before it is fixed in the roadmap.
 
-**Superseded by the review (2026-12-07); replacement pending approval (P-11).** The review found
+**Superseded by the review (2026-12-07); adopted in match-only form on 2026-12-10 (see ROADMAP).** The review found
 the proposals above untestable as written: five seeds share the same 100 base strings, so
 "paired across seeds" has almost no power, "not below baseline" needs a non-inferiority margin,
 and a probe that sees only the five symbols scores zero by construction on symbol-free hard mode.
-Its replacement wording, **not yet approved**:
+The review's wording (history; the superiority parts now belong to the optimisation stage):
 
 - **Phase 2:** (i) sanity gate on DB corruption: detection F1 at least 0.95 and damage at most
   0.02, stating that the symbol-or-length rule also passes it; (ii) the extracted rules alone
@@ -348,7 +356,7 @@ Repair"), text extracted and key figures spot-checked against the extracted text
 4. Headline: detection looks solved, and why that is a warning (obs 1).
 5. Repair ceiling and the value of alignment (obs 2, 3; section 3 tables).
 6. Failure modes: whole-row swap (obs 4), damage from classical predictors (obs 6).
-7. Success criteria for the learned model (section 5), including the broken exit criterion.
+7. Success criteria for the learned model (section 5): match first, improve later; why the original exit criterion was unattainable.
 8. Where the field stands: paper reference (section 6) and the metric mismatch.
 9. Next: hard-mode corruption (Phase 4) and the signature learner (Phase 2).
 

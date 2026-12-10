@@ -13,7 +13,7 @@
 - **No new data:** all experiments reuse the 100 clean strings per format and the 18 mutation DBs
   in `data/betaMax-paper-Lisensed/`.
 
-## Phase 0: Harness (no model)  [status: in progress]
+## Phase 0: Harness (no model)  [status: complete]
 
 - Loader that builds the mixed datasets: corruption rate `p` in {10%, 30%, 50%}, seeds 1-5.
 - Metrics: detection P/R/F1, localisation (position-level) F1, repair exact match, damage rate
@@ -24,7 +24,7 @@
   match to the original is the main repair metric.
 - **Exit:** oracle repair scores 100%; do-nothing scores the corrupted baseline.
 
-## Phase 1: Baselines (they set the bar)
+## Phase 1: Baselines (they set the bar)  [status: complete; see docs/BASELINES.md]
 
 1. Do-nothing.
 2. Position-wise consensus (character class / mode per position), fixed-width formats.
@@ -37,6 +37,16 @@
 
 **Exit:** results table, baselines x format x corruption level.
 
+## Success criteria: match first, improve later (user decision 2026-12-10)
+
+Phases 2-5 aim to **match** the best baseline and to produce **readable rules**. No phase claims
+to beat a baseline. Improvement and superiority claims belong to the optimisation stage after
+Phase 6, and only after its own approval. "Match" means non-inferior within a stated margin, not
+"higher". All numbers are pooled over seeds; tests and confidence intervals are taken over
+distinct base strings or mutants, never over seeds (seeds share the same 100 originals).
+Prerequisite for every test below: per-row outcomes keyed by original id (the runner saves only
+per-run aggregates today; see DECISIONS P-13).
+
 ## Phase 2: Signature learner (the on-the-fly part)
 
 - Binary encoding per string: character class and exact character per position, class bigrams,
@@ -47,7 +57,13 @@
   refit, 2-3 rounds.
 - Dump clauses as readable rules.
 
-**Exit:** detection beats baselines 2-5 at 30% corruption on date, time and isbn.
+**Exit (match, on DB corruption, date / time / isbn, every p):**
+- Detection F1 >= 0.95 and damage rate <= 0.02. This is a sanity gate only: the
+  `probe_symbol_or_length` and `probe_position_support` probes pass it too, so passing it is not
+  evidence of format learning, and the results must say so.
+- Readable rules: the extracted clause rules alone reproduce >= 95% of the TM's row flags. Report
+  the number of rules and the literals per rule.
+- Report the TM next to `shape_template` and both probes. No "beats" wording.
 
 ## Phase 3: Locate and repair
 
@@ -57,7 +73,10 @@
   alignment to the learned template.
 - Detect-then-repair: repair only flagged rows; track damage rate on clean rows.
 
-**Exit:** repair exact match competitive with the best baseline on single, double and triple.
+**Exit (match):** on single, double and triple, `repair_exact` is non-inferior to
+`shape_template` with margin 0.05 (one-sided paired bootstrap over distinct mutants, 95%), and the
+damage rate is <= 0.02 with its upper 95% bound <= 0.04. Report the clean-template ceiling next to
+each number. No superiority claim.
 
 ## Phase 4: Hard mode and shortcut check
 
@@ -66,27 +85,52 @@
   corrupted row (`probe_symbol_or_length`; 2-14% of double/triple mutants contain no symbol and
   are caught by length alone). Report the DB as given, and also build harder corruption from the
   same clean rows (digit-for-digit substitution, deletion, insertion, swap, truncation).
-- Shortcut probe: a model that sees only the 5-symbol flag must be clearly beaten on hard mode.
+- Hard mode uses no symbol alphabet. Report length-preserving and length-changing operations
+  separately. isbn digit substitution is a negative control: it cannot be detected from position
+  statistics, and no method may be described as detecting it.
+- The symbol probes score zero on hard mode by construction, so they are not references there.
+  Before setting the target, re-run every baseline and probe on hard mode and take the best
+  detector (likely `probe_position_support` or a masked predictor) and the best repairer as the
+  references.
 - Expect all methods to degrade; say so in the results.
+
+**Exit (match):** on hard mode, detection F1 and `repair_exact` non-inferior to the hard-mode
+references with margin 0.05, damage <= 0.02 (upper bound <= 0.04), rules still >= 95% faithful.
+Each score is also shown as a fraction of the format's detectability ceiling.
 
 ## Phase 5: Variable-length formats
 
 - ipv4, ipv6, url: field-aware features (split on delimiters, per-field length/class, field count).
 - pathfile has no mutation DB: needs own corruption. URL has only 71 unique rows.
+- The template baselines assume one fixed width, so a variable-length baseline must be built and
+  run before "match" means anything here.
+
+**Exit (match):** the Phase 2-4 criteria, applied against the variable-length baseline.
 
 ## Phase 6: Experiments and write-up
 
 - Grid: 6 formats x 3 mutation levels x 3 corruption rates x 5 seeds.
-- Means with spread, paired tests vs the best baseline.
-- Hyperparameters (clauses, T, s, epochs) chosen on a held-out split of the dataset, never on the
-  rows being scored.
+- Means with spread; non-inferiority tests vs the best baseline as defined above (paired
+  bootstrap over distinct base strings or mutants).
+- Hyperparameters (clauses, T, s, epochs, denoising rounds, thresholds) chosen on a held-out split,
+  never on the rows being scored. The split must be at the level of base strings (or a separate dev
+  format), because seeds, levels and rates share the same 100 originals. Design: DECISIONS P-6.
 - Ablations: feature groups, clause count, denoising rounds. Learning curve: rows needed to learn
   the signature. Cost: time, model size, rule readability.
 - Optional: beta-Max head-to-head via Docker.
 
+## Optimisation stage (after Phase 6, needs its own approval)
+
+- Only once the match criteria above are met: tune and extend the TM to improve on the baselines.
+- Superiority claims go here, with the review's evidence test: on hard mode at p = 0.3, detection
+  F1 above the best of {length probe, position-support probe, leave-one-out n-gram} by >= 0.05 on
+  date and time, paired bootstrap over base strings, 95% CI excluding 0; repair superiority only
+  where the CI excludes 0.
+
 ## Order
 
-Phase 0 and 1 on date/time/isbn, then 2 and 3 on the same, then 4, then 5 and 6.
+Phase 0 and 1 on date/time/isbn, then 2 and 3 on the same, then 4, then 5 and 6, then the
+optimisation stage. Each phase starts only after the user approves it.
 
 ## Assumptions
 
