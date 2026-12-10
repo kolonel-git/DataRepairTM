@@ -8,6 +8,8 @@ dependencies = []
 [project.optional-dependencies]
 dev = ["pytest"]
 baselines = ["scikit-learn"]
+# Tsetlin Machine (Phase 2+). TMU 0.8.x breaks on NumPy 2; needs Python 3.12 and a C compiler.
+tm = ["tmu", "numpy<2", "scipy<1.14", "scikit-learn"]
 
 [build-system]
 requires = ["setuptools>=68"]
