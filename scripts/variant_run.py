@@ -116,6 +116,13 @@ def run_g2(t: dict) -> dict:
     t0 = time.perf_counter()
     ds, alphabet = _build(t)
     rows = list(ds.rows)
+    if t["scorer"] == "shape_template":  # reference repairer: fixed output, delta irrelevant
+        from datarepair.baselines import shape_template
+
+        out = shape_template(rows).repaired
+        recs = [{"id": i, "original": c, "input": r, "path": [[o, 1e9]] if o != r else []}
+                for i, c, r, o in zip(ds.ids, ds.clean, rows, out)]
+        return {**t, "rows": recs, "seconds": time.perf_counter() - t0}
     fold = inner_folds(len(rows))
     cls = SCORERS[t["scorer"]]
     recs = []
@@ -167,6 +174,10 @@ def main() -> None:
     else:
         for triple in args.configs:
             s, c, h = triple.split("=")
+            if s == "shape_template":
+                tasks += [dict(stage="g2", scorer=s, config=c, params={}, head=h, **d)
+                          for d in specs]
+                continue
             p = next(dict(q) for q in GRIDS[s] if config_name(q) == c)
             if args.tm_seed is not None and "seed" in p:
                 p["seed"] = args.tm_seed
