@@ -64,15 +64,19 @@ class GraphTM(Scorer):
         return g
 
     def fit(self, rows: Sequence[str]) -> GraphTM:
-        from GraphTsetlinMachine.tm import MultiClassGraphTsetlinMachine
+        import GraphTsetlinMachine.tm as gtm
 
         p = self.params
+        # The library's default grid (832 x 128 threads) assumes more random-number states than
+        # pycuda allocates on a small GPU (24 SMs: 24,576), so threads would read past them.
+        states = gtm.g.generators_per_block * gtm.g.block_count
         self.T = p["clauses"] // 5
         self.train_graphs = self._graphs(rows)
         y = self.enc.targets(rows)
-        self.tm = MultiClassGraphTsetlinMachine(
+        self.tm = gtm.MultiClassGraphTsetlinMachine(
             p["clauses"], self.T, p.get("s", 5.0), depth=p["depth"], message_size=MSG_SIZE,
-            message_bits=MSG_BITS, max_included_literals=p.get("maxlit", 32))
+            message_bits=MSG_BITS, max_included_literals=p.get("maxlit", 32),
+            grid=(states // 128, 1, 1), block=(128, 1, 1))
         self.tm.fit(self.train_graphs, y, epochs=p.get("epochs", 15), incremental=True)
         self.size = None
         return self
