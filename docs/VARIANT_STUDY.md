@@ -141,4 +141,19 @@ distributions on 2026-12-11 (D-048); no method result on them exists.
 
 ## Deviations
 
-(None yet.)
+Each entry was written before the affected result was seen.
+
+1. **Brier score dropped** (before any TM result). The stage-1 records store per-position
+   log-loss, top-1 and calibration bins, not full distributions, so the Brier score cannot be
+   computed after the fact. Log-loss (a proper scoring rule) and ECE are reported instead.
+2. **Fast class sums** (before any TM result). TMU's coalesced `predict` loops over examples in
+   Python. V1's class sums are recomputed exactly from the clause pool in vectorised form; a
+   test checks equality with `predict`. V3 and V4 use their library's own scoring.
+3. **Repair stage compute cut for V3 and V4** (before any TM result; pilots timed only). The
+   repair search scores every single-edit candidate of a row, one masked example per position.
+   Measured: V3 needs about 95 s per url row (2 rows, 190 s), V4 scores one graph per kernel
+   launch. If a variant's projected repair stage exceeds 8 wall-hours, its repair stage runs on
+   seed 1 only (48 datasets), and every comparator is compared with it on exactly those
+   datasets. The masked-prediction stage keeps the full design (with the grid cut rule above).
+4. **V4 seeding.** The Graph TM has no seed argument; the hypervector draw is seeded with NumPy,
+   the GPU random numbers are not. V4 runs are not bit-reproducible.

@@ -31,12 +31,27 @@ FORMATS = ("date", "time", "isbn", "url", "ipv4", "ipv6")
 MODES = ("db", "hard")
 
 
+def split_heads(tasks):
+    """V1/V3/V4 use the softmax heads; V2 is V1's models read through Helin's score."""
+    out = []
+    for t in tasks:
+        h = t["heads"]
+        if "helin" not in h:
+            out.append(t)
+            continue
+        out.append({**t, "heads": {k: v for k, v in h.items() if k != "helin"}})
+        if t["scorer"] == "cotm":
+            out.append({**t, "scorer": "cotm_helin", "heads": {"helin": h["helin"]}})
+    return out
+
+
 def fmt_ci(m, lo, hi, n=None):
     return f"{m:+.3f} [{lo:+.3f}, {hi:+.3f}]" + (f" n={n}" if n is not None else "")
 
 
 def g1(paths):
     tasks = load(paths)
+    tasks = split_heads(tasks)
     scorers = sorted({t["scorer"] for t in tasks}, key=lambda s: (s not in COUNTERS, s))
     choice = {s: g1_select(tasks, s) for s in scorers}
     recs = {s: g1_records(tasks, s, choice[s]) for s in scorers}
@@ -119,12 +134,10 @@ def g1(paths):
         print(f"| {s} | " + " | ".join(cells) + " |")
 
     print("\n## Calibration (ECE, 15 bins, cross-fitted)\n")
-    print("| scorer | ECE of selected head | ECE helin | ECE softmax k0.25 |\n|---|---|---|---|")
+    print("| scorer | ECE of the selected head | head |\n|---|---|---|")
     for s in scorers:
-        row = [f"{ece(tasks, s, choice[s]):.3f}"]
-        for h in ("helin", "softmax_k0.25"):
-            row.append(f"{ece(tasks, s, choice[s], h):.3f}" if s not in COUNTERS else "-")
-        print(f"| {s} | " + " | ".join(row) + " |")
+        note = "Helin score" if s == "cotm_helin" else ("softmax" if s not in COUNTERS else "-")
+        print(f"| {s} | {ece(tasks, s, choice[s]):.3f} | {note} |")
 
     print("\n## Cost\n")
     print("| scorer | config | fit s per dataset (5 folds) | total s per dataset | model size |")
