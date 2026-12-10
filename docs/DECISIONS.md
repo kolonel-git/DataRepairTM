@@ -463,6 +463,18 @@ Model attribution follows `docs/MODEL_POLICY.md`. Unless stated, work was done b
   is installed.
 - **Status:** accepted.
 
+### D-044 Phase 2 analysis fixed before results; reference behaviour on fold datasets
+- **Decision:** `scripts/tm_report.py` written and tested on synthetic data before any grid result
+  was read. Gate unit: per (format, level, rate) cell, detection F1 pooled (micro) over both
+  cross-fitted test folds and five seeds, >= 0.95; per-dataset minimum also reported. References
+  run on the same fold datasets: `shape_template` and both probes.
+- **Observation (reference methods only, single level, p = 0.1, seeds 1-2):** on 50-row fold
+  datasets `shape_template` flags valid isbn rows ending in `X` (4 false alarms; none on the
+  100-row datasets), and `probe_position_support` raises more false alarms (19 against 4 on
+  100-row data). Both are small-sample effects. Consequence: the expected isbn failure at p = 0.1
+  is shared by the primary reference, which the report must state.
+- **Status:** accepted.
+
 ---
 
 ## C. Pending and planned decisions
