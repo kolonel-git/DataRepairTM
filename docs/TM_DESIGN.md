@@ -1,6 +1,6 @@
 # Phase 2 Tsetlin Machine design (proposal)
 
-Status: **approved by the user 2026-12-10 with the three recommended decisions (D-041).** Produced by a read-only design
+Status: **approved by the user 2026-12-10 with the three recommended decisions (D-041). Steps 1-4 implemented (D-042).** Produced by a read-only design
 review (DECISIONS P-5). *(V)* = verified by the reviewer with prototype runs; *(checked)* = re-checked
 by the implementing session; *(U)* = unverified. Prototype numbers come from a scratch split
 (numpy RNG, one fold, seed 1) and are not dev-fold selection; they must not be used to choose

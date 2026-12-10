@@ -422,6 +422,31 @@ Model attribution follows `docs/MODEL_POLICY.md`. Unless stated, work was done b
   extraction); the full 48-configuration grid needs separate approval.
 - **Code:** `ROADMAP.md` Phase 2 exit, `docs/TM_DESIGN.md`. **Status:** accepted.
 
+### D-042 TM detector implemented (TM_DESIGN steps 1-4)
+- **Decision:** package `src/datarepair/tm/`: `encode.py` (position one-hot, END target, rare
+  classes to `?`), `model.py` (TMU wrapper, clause table), `detect.py` (out-of-fold rounds, drop
+  cap, final model, `Repair` with flags and suspects), `rules.py` (top-k clause sets,
+  faithfulness with both thresholds, text rendering).
+- **Implementation choices not fixed by the design:**
+  - Class count fixed by subclassing TMU's `TMClassifier.init_num_classes` (TMU uses max(y) + 1,
+    so a fold missing the highest class would build a smaller model).
+  - Own clause table instead of the carryover `TMState`: the design needs only include masks,
+    weights and class sums; recomputed sums equal TMU's exactly (tested).
+  - When the drop cap binds, the flagged rows with the smallest maximum margin are kept.
+  - The END position maps to the last character for position suspects (same convention as
+    `metrics.edit_positions` for deletions).
+  - Seeds per fit: `seed + 100 * round + fold`; final model `seed + 999`; all >= 1.
+  - TMU-internal NumPy deprecation warnings filtered in pytest.
+- **Evidence:** 134 tests pass (14 new: encoder, fixed classes, cap, argmax rule, unchanged rows
+  and damage 0, determinism, exact clause sums, nested top-k, rendering). One smoke run (date,
+  double, p = 0.3, fold A, default configuration): detection F1 1.00, flags identical to
+  `probe_symbol_or_length`, out-of-fold and final flags identical, faithful at k = 8 (72 rules,
+  6.6 literals mean), about 7 s. No other dataset was run.
+- **Observed, not yet addressed:** the top-weighted clauses are mostly negative votes for symbol
+  classes (e.g. "-6 for class '!' if pos not in {1}"), which are valid but not a readable account
+  of the format. Rendering may need grouping per class; to be decided with the report format.
+- **Status:** accepted. Runner integration and the 48-configuration grid await approval.
+
 ---
 
 ## C. Pending and planned decisions

@@ -21,6 +21,8 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+# TMU 0.8.3 casts ~0 to uint32 (NumPy deprecation inside the library, not our code).
+filterwarnings = ["ignore::DeprecationWarning:tmu.*"]
 
 [tool.ruff]
 line-length = 100
