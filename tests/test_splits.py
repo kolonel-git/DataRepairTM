@@ -129,3 +129,15 @@ def test_damage_bound_zero_damage_at_35_originals_fails_upper():
     out = damage_bound(_records("A"), n_boot=200)  # 35 clean originals, none damaged
     assert out["damage"] == 0 and out["damaged_originals"] == 0
     assert out["upper_clopper_pearson"] > 0.04 and not out["passes"]
+
+
+def test_phase2_selection_uses_f1_and_false_alarms():
+    recs = _records("A")
+    exact = [dict(r, flagged=r["corrupted"]) for r in recs]  # perfect detector
+    noisy = [dict(r, flagged=True) for r in recs]  # flags everything: recall 1, false alarms
+    quiet = [dict(r, flagged=False) for r in recs]
+    sizes = {"exact": 100, "noisy": 1, "quiet": 1}
+    best, scores = select({"exact": exact, "noisy": noisy, "quiet": quiet}, sizes, "A",
+                          objective="detect_f1", constraint="false_alarm_rate")
+    assert best == "exact"
+    assert scores["noisy"]["false_alarm_rate"] == 1.0 and scores["exact"]["false_alarm_rate"] == 0

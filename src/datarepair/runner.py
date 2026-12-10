@@ -47,7 +47,13 @@ METHODS: dict[str, Method] = {
 # Not baselines: an ablation variant and detection-only probes (see probes.py). Selectable with
 # --methods but never part of the default baseline set.
 VARIANTS: dict[str, Method] = {"ngram_lm_insample": baselines.ngram_lm_insample}
-ALL: dict[str, Method] = {**METHODS, **VARIANTS, **PROBES}
+try:  # the TM needs the `tm` extra (Python 3.12, tmu, numpy<2)
+    from .tm.detect import tm_method
+
+    TM: dict[str, Method] = {"tm_detect": tm_method()}  # default configuration, not selected
+except ImportError:
+    TM = {}
+ALL: dict[str, Method] = {**METHODS, **VARIANTS, **PROBES, **TM}
 
 
 def run_grid(

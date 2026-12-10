@@ -188,4 +188,5 @@ def pooled_scores(records: Sequence[dict]) -> dict[str, float]:
         "locate_f1": lf,
         "repair_exact": sum(r["correct"] for r in bad) / len(bad) if bad else nan,
         "damage_rate": sum(not r["correct"] for r in good) / len(good) if good else nan,
+        "false_alarm_rate": fp / len(good) if good else nan,
     }

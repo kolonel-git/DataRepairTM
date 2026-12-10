@@ -447,6 +447,22 @@ Model attribution follows `docs/MODEL_POLICY.md`. Unless stated, work was done b
   of the format. Rendering may need grouping per class; to be decided with the report format.
 - **Status:** accepted. Runner integration and the 48-configuration grid await approval.
 
+### D-043 Phase 2 selection rule and grid run (pre-registered before any grid result)
+- **Decision:** the pre-registered rule (SPLIT_DESIGN step 4) maximises `repair_exact` subject to
+  damage <= 0.01. A detection-only method has constant `repair_exact` (0) and damage (0), so the
+  rule would reduce to "smallest model". For Phase 2 the analogue is used: maximise pooled dev
+  detection F1 (micro, over formats, levels, rates and seeds) subject to pooled dev clean-row
+  false-alarm rate <= 0.01; ties to fewer clauses, then configuration name; if none is feasible,
+  lowest false-alarm rate. Fixed in `selection.select(objective=, constraint=)` before the grid
+  ran; the Phase 3 rule is unchanged.
+- **Grid (approved by the user 2026-12-10):** 48 configurations (TM_DESIGN section 5) x 2 folds x 27
+  cells x 5 seeds = 12,960 tasks, `scripts/tm_grid.py`, 20 worker processes, output
+  `results/tm_grid/tasks.jsonl` (gitignored). Measured throughput about 33 tasks per minute, so
+  about 6.5 hours (the 2-4 hour estimate assumed the single-process speed).
+- **Runner:** `tm_detect` (default configuration, not selected) is registered when the `tm` extra
+  is installed.
+- **Status:** accepted.
+
 ---
 
 ## C. Pending and planned decisions
