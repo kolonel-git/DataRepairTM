@@ -125,8 +125,8 @@ def main() -> None:
                      f"false alarms {test_score['false_alarm_rate']:.4f}.")
     lines.append(f"- Same configuration on both folds: {chosen['A'] == chosen['B']}.")
     lines += ["", "## Detection (cross-fitted test folds, pooled over folds and seeds)", "",
-              "| fmt | level | rate | TM F1 | TM min | gate | false alarms | shape_template F1 "
-              "| symbol_or_length F1 | position_support F1 | agree SoL | agree PS |",
+              ("| fmt | level | rate | TM F1 | TM min | gate | false alarms | shape_template F1 "
+              "| symbol_or_length F1 | position_support F1 | agree SoL | agree PS |"),
               "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     tm_cells = by_cell(test_recs)
     ref_cells = {n: by_cell(v) for n, v in refs.items()}
@@ -151,16 +151,16 @@ def main() -> None:
 
     faith_pass = [t["faith_k"] is not None for t in test_tasks]
     lines += ["", "## Rules and self-vouching (cross-fitted test tasks)", "",
-              f"- Top-k rule sets passing both 95% thresholds: {sum(faith_pass)} of "
-              f"{len(faith_pass)} datasets.",
+              (f"- Top-k rule sets passing both 95% thresholds: {sum(faith_pass)} of "
+              f"{len(faith_pass)} datasets."),
               f"- k distribution: {dict(sorted(Counter(t['faith_k'] for t in test_tasks).items(), key=str))}.",
-              f"- Rules per model (mean): {statistics.fmean(t['faith_rules'] for t in test_tasks):.1f}; "
-              f"literals per rule (mean): {statistics.fmean(t['faith_literals'] for t in test_tasks):.2f}.",
-              f"- Full clause set reproduces TMU sums exactly: "
-              f"{all(t['full_set_exact'] for t in test_tasks)}.",
-              f"- Out-of-fold vs final flag agreement: mean "
+              (f"- Rules per model (mean): {statistics.fmean(t['faith_rules'] for t in test_tasks):.1f}; "
+              f"literals per rule (mean): {statistics.fmean(t['faith_literals'] for t in test_tasks):.2f}."),
+              (f"- Full clause set reproduces TMU sums exactly: "
+              f"{all(t['full_set_exact'] for t in test_tasks)}."),
+              (f"- Out-of-fold vs final flag agreement: mean "
               f"{statistics.fmean(statistics.fmean(a == b for a, b in zip(t['oof'], t['flagged'])) for t in test_tasks):.3f}, "
-              f"min {min(statistics.fmean(a == b for a, b in zip(t['oof'], t['flagged'])) for t in test_tasks):.3f}.",
+              f"min {min(statistics.fmean(a == b for a, b in zip(t['oof'], t['flagged'])) for t in test_tasks):.3f}."),
               f"- Runtime per task: mean {statistics.fmean(t['seconds'] for t in tasks):.1f} s."]
     out = args.grid / "report.md"
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
