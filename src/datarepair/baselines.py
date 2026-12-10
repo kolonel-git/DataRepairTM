@@ -168,7 +168,11 @@ def nearest_neighbour(rows: Sequence[str]) -> Repair:
 
 
 class _CharLM:
-    """Add-k smoothed character n-gram model over left context, trained on the input rows."""
+    """Add-k smoothed character n-gram model over left context, trained on the input rows.
+
+    `exclude(row)` / `include(row)` remove and restore one row's own n-gram counts, so a row
+    can be scored leave-one-out. The vocabulary (a smoothing constant) is kept from all rows.
+    """
 
     def __init__(self, rows: Sequence[str], order: int, k: float):
         self.order, self.k = order, k
@@ -176,10 +180,23 @@ class _CharLM:
         vocab = {_EOS}
         for r in rows:
             vocab.update(r)
-            s = _BOS * (order - 1) + r + _EOS
-            for i in range(order - 1, len(s)):
-                self.counts.setdefault(s[i - order + 1 : i], Counter())[s[i]] += 1
+            self._add(r, 1)
         self.vocab = sorted(vocab)
+
+    def _grams(self, row: str):
+        s = _BOS * (self.order - 1) + row + _EOS
+        for i in range(self.order - 1, len(s)):
+            yield s[i - self.order + 1 : i], s[i]
+
+    def _add(self, row: str, sign: int) -> None:
+        for ctx, ch in self._grams(row):
+            self.counts.setdefault(ctx, Counter())[ch] += sign
+
+    def exclude(self, row: str) -> None:
+        self._add(row, -1)
+
+    def include(self, row: str) -> None:
+        self._add(row, 1)
 
     def prob(self, ctx: str, ch: str) -> float:
         c = self.counts.get(ctx, Counter())
@@ -190,14 +207,29 @@ class _CharLM:
 
 
 def ngram_lm(rows: Sequence[str]) -> Repair:
-    """Baseline 5. Character n-gram model trained on the (corrupted) rows. A character is
-    suspect if its probability given the preceding characters is below NGRAM_TAU. Suspect
-    characters are replaced by the most probable one given the already-repaired prefix. If
-    the most probable symbol is end-of-string the row is truncated there."""
+    """Baseline 5. Character n-gram model trained on the (corrupted) rows and applied
+    leave-one-out: each row is scored and repaired with its own n-grams removed from the
+    counts, so its own corruption cannot vouch for itself (the masked predictors are
+    out-of-fold for the same reason). A character is suspect if its probability given the
+    preceding characters is below NGRAM_TAU. Suspect characters are replaced by the most
+    probable one given the already-repaired prefix. If the most probable symbol is
+    end-of-string the row is truncated there."""
+    return _ngram(rows, leave_one_out=True)
+
+
+def ngram_lm_insample(rows: Sequence[str]) -> Repair:
+    """Variant of baseline 5 scored in-sample (each row counts its own n-grams). Kept only to
+    document the effect of leave-one-out scoring; superseded as a baseline by `ngram_lm`."""
+    return _ngram(rows, leave_one_out=False)
+
+
+def _ngram(rows: Sequence[str], leave_one_out: bool) -> Repair:
     lm = _CharLM(rows, NGRAM_ORDER, NGRAM_K)
     pad = NGRAM_ORDER - 1
     out, flagged, suspects = [], [], []
     for row in rows:
+        if leave_one_out:
+            lm.exclude(row)
         prefix = _BOS * pad
         rep: list[str] = []
         sus: set[int] = set()
@@ -211,6 +243,8 @@ def ngram_lm(rows: Sequence[str]) -> Repair:
                     break
             rep.append(c)
             prefix += c
+        if leave_one_out:
+            lm.include(row)
         out.append("".join(rep))
         flagged.append(bool(sus))
         suspects.append(sus)
@@ -234,7 +268,7 @@ MASK_SEED = 1
 _PAD = "\x00"
 
 
-def _masked_predictor(rows: Sequence[str], make_model) -> Repair:
+def _masked_predictor(rows: Sequence[str], make_model, tau: float = MASK_TAU) -> Repair:
     """Mask each position in turn and predict its character from the other positions.
 
     Features are one-hot characters at all other positions. Predictions are out-of-fold
@@ -271,31 +305,33 @@ def _masked_predictor(rows: Sequence[str], make_model) -> Repair:
                 prob_obs[r, pos] = row[index[y[r]]] if y[r] in index else 0.0
     out, flagged, suspects = [], [], []
     for i, row in enumerate(rows):
-        sus = {p for p in range(min(len(row), w)) if prob_obs[i, p] < MASK_TAU}
+        sus = {p for p in range(min(len(row), w)) if prob_obs[i, p] < tau}
         sus |= set(range(w, len(row)))
         if len(row) < w:
             sus |= {min(p, max(len(row) - 1, 0)) for p in range(len(row), w)}
-        chars = [best[i][p] if prob_obs[i, p] < MASK_TAU else grid[i][p] for p in range(w)]
+        chars = [best[i][p] if prob_obs[i, p] < tau else grid[i][p] for p in range(w)]
         out.append("".join(c for c in chars if c != _PAD))
         flagged.append(bool(sus))
         suspects.append(sus)
     return Repair(out, flagged, suspects)
 
 
-def masked_lr(rows: Sequence[str]) -> Repair:
+def masked_lr(rows: Sequence[str], tau: float = MASK_TAU) -> Repair:
     """Baseline 6a: masked-position predictor with multinomial logistic regression."""
     from sklearn.linear_model import LogisticRegression
 
-    return _masked_predictor(rows, lambda: LogisticRegression(max_iter=300))
+    return _masked_predictor(rows, lambda: LogisticRegression(max_iter=300), tau)
 
 
-def masked_rf(rows: Sequence[str]) -> Repair:
+def masked_rf(rows: Sequence[str], tau: float = MASK_TAU) -> Repair:
     """Baseline 6b: masked-position predictor with a random forest."""
     from sklearn.ensemble import RandomForestClassifier
 
     return _masked_predictor(
-        rows, lambda: RandomForestClassifier(n_estimators=50, random_state=MASK_SEED, n_jobs=1)
+        rows,
+        lambda: RandomForestClassifier(n_estimators=50, random_state=MASK_SEED, n_jobs=1),
+        tau,
     )
 
 
-__all__ += ["masked_lr", "masked_rf"]
+__all__ += ["masked_lr", "masked_rf", "ngram_lm_insample"]

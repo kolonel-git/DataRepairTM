@@ -111,3 +111,16 @@ def test_masked_predictions_are_out_of_fold(method):
     ds = make_dataset("date", "single", 0.1, seed=1)
     m = evaluate(ds, *_unpack(method(ds.rows)))
     assert m["detect_recall"] > 0.5
+
+
+def test_ngram_is_leave_one_out():
+    # Context "ab" is seen 21 times with x/y/z. In-sample, the row's own "ab!" count lifts
+    # P("!" | "ab") to about 0.05, above the 0.02 threshold, so the symbol is missed.
+    # Leave-one-out removes that count and the symbol is flagged.
+    from datarepair.baselines import _ngram
+
+    rows = ["ab" + c for c in "xyz"] * 7 + ["ab!"]
+    assert not _ngram(rows, leave_one_out=False).flagged[-1]
+    loo = ngram_lm(rows)
+    assert loo.flagged[-1] and loo.repaired[-1] != "ab!"
+    assert not any(loo.flagged[:-1])
