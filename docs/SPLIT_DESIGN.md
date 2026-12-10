@@ -2,8 +2,9 @@
 
 Status: **approved by the user 2026-12-10 (D-036), including per-level pooling of the damage
 bound.** Produced by a read-only design review
-(DECISIONS P-6, D-035) and checked by the implementing session where marked *(verified)*. Nothing
-here is implemented yet.
+(DECISIONS P-6, D-035) and checked by the implementing session where marked *(verified)*. Implemented
+2026-12-10 (D-039): `splits.py`, `splits/split_v1.json`, `selection.py`, `stats.py`, per-row
+records in `metrics.py`, `runner.py --folds`.
 
 ## Problem
 

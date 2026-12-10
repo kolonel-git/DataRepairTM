@@ -123,3 +123,69 @@ def evaluate(
         "valid_rate_corrupted": valid_bad,
         "row_accuracy": row_acc,
     }
+
+
+def row_outcomes(
+    ds: Dataset,
+    repaired: Sequence[str],
+    flagged: Sequence[bool] | None = None,
+    suspects: Sequence[set[int]] | None = None,
+) -> list[dict]:
+    """Per-row records with the same defaults as `evaluate` (DECISIONS P-13).
+
+    Each record carries the original string, which is the cluster key for paired statistics over
+    distinct originals (`stats.py`). Aggregating these records with `pooled_scores` reproduces
+    the counts behind `evaluate` (tested).
+    """
+    n = len(ds.rows)
+    if len(repaired) != n:
+        raise ValueError(f"expected {n} repaired rows, got {len(repaired)}")
+    if flagged is None:
+        flagged = [rep != row for rep, row in zip(repaired, ds.rows)]
+    if suspects is None:
+        suspects = [edit_positions(row, rep) for row, rep in zip(ds.rows, repaired)]
+    ids = ds.ids or tuple(range(n))
+    out = []
+    for i in range(n):
+        row, clean, rep = ds.rows[i], ds.clean[i], repaired[i]
+        true_pos = edit_positions(row, clean)
+        sus = suspects[i]
+        out.append({
+            "fmt": ds.fmt,
+            "level": ds.level,
+            "rate": ds.rate,
+            "seed": ds.seed,
+            "fold": ds.fold or "",
+            "id": ids[i],
+            "original": clean,
+            "input": row,
+            "output": rep,
+            "corrupted": row != clean,
+            "flagged": bool(flagged[i]),
+            "correct": rep == clean,
+            "loc_tp": len(sus & true_pos),
+            "loc_fp": len(sus - true_pos),
+            "loc_fn": len(true_pos - sus),
+        })
+    return out
+
+
+def pooled_scores(records: Sequence[dict]) -> dict[str, float]:
+    """Micro-averaged scores over any set of per-row records (pooled over datasets)."""
+    tp = sum(r["flagged"] and r["corrupted"] for r in records)
+    fp = sum(r["flagged"] and not r["corrupted"] for r in records)
+    fn = sum((not r["flagged"]) and r["corrupted"] for r in records)
+    _, _, df = _prf(tp, fp, fn)
+    _, _, lf = _prf(sum(r["loc_tp"] for r in records), sum(r["loc_fp"] for r in records),
+                    sum(r["loc_fn"] for r in records))
+    bad = [r for r in records if r["corrupted"]]
+    good = [r for r in records if not r["corrupted"]]
+    nan = float("nan")
+    return {
+        "n_rows": len(records),
+        "n_corrupted": len(bad),
+        "detect_f1": df,
+        "locate_f1": lf,
+        "repair_exact": sum(r["correct"] for r in bad) / len(bad) if bad else nan,
+        "damage_rate": sum(not r["correct"] for r in good) / len(good) if good else nan,
+    }

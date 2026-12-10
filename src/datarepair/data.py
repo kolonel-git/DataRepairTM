@@ -21,6 +21,8 @@ class Dataset:
     seed: int
     rows: tuple[str, ...]
     clean: tuple[str, ...]
+    ids: tuple[int, ...] = ()  # DB row index of each row's original; empty for legacy callers
+    fold: str | None = None  # split fold the rows come from (splits.make_fold_dataset)
 
     @property
     def corrupted(self) -> tuple[bool, ...]:
@@ -62,4 +64,4 @@ def make_dataset(fmt: str, level: str, rate: float, seed: int, root: Path = ARTI
     picked = set(rng.sample(range(len(pairs)), k))
     rows = tuple(m if i in picked else o for i, (o, m) in enumerate(pairs))
     clean = tuple(o for o, _ in pairs)
-    return Dataset(fmt, level, rate, seed, rows, clean)
+    return Dataset(fmt, level, rate, seed, rows, clean, tuple(range(len(pairs))))

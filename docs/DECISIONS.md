@@ -368,6 +368,31 @@ Model attribution follows `docs/MODEL_POLICY.md`. Unless stated, work was done b
   from "User runs git" accordingly.
 - **Status:** accepted.
 
+### D-039 Split, per-row outcomes, selection and statistics implemented (closes P-6, P-13)
+- **Decision:** implement `docs/SPLIT_DESIGN.md` as approved (D-036).
+  - `splits.py`: hash-ordered greedy assignment keyed by original text, committed in
+    `splits/split_v1.json` and re-verified on every load; `make_fold_dataset` builds a dataset
+    from one fold (canonical hash order, `round(p * n_fold)` mutants drawn with
+    `random.Random(seed)`). `make_dataset` is unchanged; `Dataset` gains optional `ids` and `fold`.
+  - `metrics.row_outcomes` / `pooled_scores`: per-row records keyed by original, micro-averaged
+    scores over any pooling.
+  - `selection.py`: the pre-registered rule (max pooled dev `repair_exact` subject to pooled dev
+    damage <= 0.01, ties to the smaller model) and a guard that raises on any record whose
+    original is not in the dev fold.
+  - `stats.py`: paired one-sided cluster bootstrap (originals resampled within format, seed 1)
+    for non-inferiority, damage with a cluster-bootstrap and a conservative Clopper-Pearson upper
+    bound (an original counts as damaged if any clean appearance was changed).
+  - `runner.py --folds A B`: fold protocol, writes `rows.csv` next to `runs.csv`.
+- **Why:** needed before any Phase 2/3 exit can be tested (P-13).
+- **Evidence:** 120 tests pass, including: committed split equals computation; balance 50/50
+  (url 54/46); originals identical across levels for all six formats; per-row aggregation equals
+  `evaluate`; guard rejects test-fold and relabelled records; Clopper-Pearson reproduces the five
+  bounds in the design doc. End-to-end: the fold protocol yields 288 distinct mutants per level
+  (design: 288); `shape_template` pooled per level has damage 0.003-0.007 with Clopper-Pearson
+  upper bound 0.021, so the reference itself passes the damage rule.
+- **Not verified:** bootstrap coverage with few damaged originals (not simulated).
+- **Status:** accepted.
+
 ---
 
 ## C. Pending and planned decisions
@@ -385,14 +410,12 @@ These are not made yet. Each states the options and who should decide.
 - **P-5 TM formulation for Phase 2 (sent to Opus 2026-12-10, D-037).** Per-position TM or one shared TM with a position feature,
   encoder design, clause and threshold strategy. Opus design task, with `carryover/` as
   reference only.
-- **P-6 (design approved 2026-12-10, D-036; implementation in progress).**
+- **P-6 (closed 2026-12-10, D-036, D-039).**
 - **P-9 (closed 2026-12-10, D-027).**
 - **P-10 (closed 2026-12-10, D-028 to D-030).** Still open from it: a tuned masked variant (waits for P-6).
 - **P-11 (closed 2026-12-10, D-033).**
 - **P-12 (closed 2026-12-10, D-033):** match plus readable rules first; optimisation later.
-- **P-13 Per-row outcomes for paired tests.** Non-inferiority tests over distinct base strings
-  need per-row results keyed by original id; the runner stores only per-run aggregates. Needed
-  before any Phase 2/3 exit can be tested. Sonnet work, after the split design (P-6) is agreed.
+- **P-13 (closed 2026-12-10, D-039).**
 ---
 
 ## D. Template for new entries
