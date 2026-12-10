@@ -45,6 +45,15 @@ def split_heads(tasks):
     return out
 
 
+DS_KEY = ("mode", "fmt", "level", "seed", "fold")
+
+
+def same_datasets(ref, recs):
+    """Comparator records restricted to the datasets the other method was run on."""
+    have = {tuple(r[k] for k in DS_KEY) for r in recs}
+    return [r for r in ref if tuple(r[k] for k in DS_KEY) in have]
+
+
 def fmt_ci(m, lo, hi, n=None):
     return f"{m:+.3f} [{lo:+.3f}, {hi:+.3f}]" + (f" n={n}" if n is not None else "")
 
@@ -112,14 +121,15 @@ def g1(paths):
         print("| TM | " + " | ".join(f"{f} {m}" for f in fmts for m in MODES) + " | pooled |")
         print("|---|" + "---|" * (len(fmts) * len(MODES) + 1))
         for s in tms + [c for c in COUNTERS if c not in set(best.values())]:
+            rs = same_datasets(ref, recs[s])
             cells = []
             for f in fmts:
                 for m in MODES:
                     def keep(r, f=f, m=m):
                         return r["fmt"] == f and r["mode"] == m
                     cells.append(fmt_ci(*paired(cluster(recs[s], num, keep=keep),
-                                                cluster(ref, num, keep=keep))[:3]))
-            cells.append(fmt_ci(*paired(cluster(recs[s], num), cluster(ref, num))[:3]))
+                                                cluster(rs, num, keep=keep))[:3]))
+            cells.append(fmt_ci(*paired(cluster(recs[s], num), cluster(rs, num))[:3]))
             print(f"| {s} | " + " | ".join(cells) + " |")
 
     print("\n### By character type, pooled over formats and modes (log-loss difference)\n")
@@ -128,7 +138,7 @@ def g1(paths):
         cells = []
         for ct in ("digit", "letter", "other"):
             a = cluster(recs[s], f"ll_{ct}", f"n_{ct}")
-            b = cluster(ref, f"ll_{ct}", f"n_{ct}")
+            b = cluster(same_datasets(ref, recs[s]), f"ll_{ct}", f"n_{ct}")
             k = a.keys() & b.keys()
             cells.append(fmt_ci(*bootstrap_ci({x: a[x] - b[x] for x in k})[:3]) if k else "-")
         print(f"| {s} | " + " | ".join(cells) + " |")
@@ -205,7 +215,9 @@ def g2(paths):
                     def keep(r, lv=lv, m=m):
                         return r["level"] == lv and (m == "both" or r["mode"] == m)
                     a = exact_by_cluster(test[tm], keep)
-                    b = exact_by_cluster(test[ref], keep)
+                    b = exact_by_cluster(same_datasets(test[ref], test[tm]), keep)
+                    if not a:
+                        continue
                     mean, lo, hi, _ = paired(a, b)
                     print(f"| {ref[0]} | {lv} | {m} | {fmt_ci(mean, lo, hi)} | "
                           f"{'yes' if lo > -0.05 else 'no'} | {'yes' if lo > 0 else 'no'} |")

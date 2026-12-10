@@ -155,5 +155,16 @@ Each entry was written before the affected result was seen.
    launch. If a variant's projected repair stage exceeds 8 wall-hours, its repair stage runs on
    seed 1 only (48 datasets), and every comparator is compared with it on exactly those
    datasets. The masked-prediction stage keeps the full design (with the grid cut rule above).
+5. **V4 scope cut** (before any V4 result; pilot timed only, with the CPU saturated by other
+   jobs). The library scores and trains one graph at a time from Python. Measured per fit:
+   50-95 s (date), about 160 s (url); one repair step for one url row: 250-420 s. Projected:
+   about 74 GPU-hours for the masked-prediction grid, days for repair. Cut, applied before any
+   V4 number exists: masked-prediction grid reduced by the grid rule to clauses 500 x depth
+   {1, 2}, on seed 1 only (48 datasets), 3 GPU processes; repair on the fixed-width formats only,
+   seed 1, the configuration(s) chosen on dev. V4's url repair is not run. Comparisons with V4
+   use exactly its datasets.
+6. **Graph TM launch grid.** The library's default CUDA grid (832 x 128 threads) exceeds the
+   random-number states pycuda allocates on this 24-SM GPU and crashes with an illegal memory
+   access; the grid is sized to the allocated states (192 x 128).
 4. **V4 seeding.** The Graph TM has no seed argument; the hypervector draw is seeded with NumPy,
    the GPU random numbers are not. V4 runs are not bit-reproducible.
