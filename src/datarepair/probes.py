@@ -16,7 +16,7 @@ of a detection score can be explained by a simple rule?
 from __future__ import annotations
 
 from collections import Counter
-from typing import Sequence
+from collections.abc import Sequence
 
 from .api import Repair
 

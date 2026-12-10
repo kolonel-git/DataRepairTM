@@ -1,6 +1,12 @@
 import pytest
 
-from datarepair.baselines import learn_template, ngram_lm, nearest_neighbour, position_consensus, shape_template
+from datarepair.baselines import (
+    learn_template,
+    nearest_neighbour,
+    ngram_lm,
+    position_consensus,
+    shape_template,
+)
 from datarepair.data import make_dataset
 from datarepair.formats import FIXED_WIDTH
 from datarepair.metrics import evaluate
@@ -85,7 +91,7 @@ def _unpack(r):
 # ---- baseline 6 (needs scikit-learn) ----
 
 pytest.importorskip("sklearn")
-from datarepair.baselines import masked_lr, masked_rf  # noqa: E402
+from datarepair.baselines import masked_lr, masked_rf
 
 MASKED = [masked_lr, masked_rf]
 

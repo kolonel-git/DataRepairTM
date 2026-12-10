@@ -14,11 +14,11 @@ Methods 2-4 assume fixed-width formats (date, time, isbn). Method 5 makes no wid
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Sequence
 
-from .metrics import edit_distance
 from .api import Repair
+from .metrics import edit_distance
 
 MIN_SUPPORT = 0.05
 NGRAM_ORDER = 3
@@ -253,10 +253,10 @@ def _ngram(rows: Sequence[str], leave_one_out: bool) -> Repair:
 
 __all__ = [
     "learn_template",
-    "position_consensus",
-    "shape_template",
     "nearest_neighbour",
     "ngram_lm",
+    "position_consensus",
+    "shape_template",
 ]
 
 

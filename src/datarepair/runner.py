@@ -13,8 +13,8 @@ import itertools
 import math
 import statistics
 from collections import defaultdict
+from collections.abc import Iterable, Sequence
 from pathlib import Path
-from typing import Iterable, Sequence
 
 from . import baselines
 from .api import Method, Repair
