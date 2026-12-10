@@ -40,7 +40,7 @@ review that `docs/MODEL_POLICY.md` requires before a claim goes into a write-up.
 | 2 | `position_consensus` | Per position, accept character classes held by at least 5% of rows. Replace unaccepted characters with the modal character; truncate or pad to modal width. | no (shifts) |
 | 3 | `shape_template` | Same template and detection. Repair by minimum-cost alignment to the template. | yes |
 | 4 | `nearest_neighbour` | Rows conforming to the template are "likely clean". Replace each other row with its nearest likely-clean row by edit distance. | n/a |
-| 5 | `ngram_lm` | Character trigram model trained on the corrupted rows. Flag characters with probability below 0.02; replace with the likeliest character given the repaired prefix; truncate if end-of-string is likeliest. | partly (truncation) |
+| 5 | `ngram_lm` | Character trigram model trained on the corrupted rows, scored leave-one-out (each row's own n-grams removed; changed 2026-12-10, see D-027). Flag characters with probability below 0.02; replace with the likeliest character given the repaired prefix; truncate if end-of-string is likeliest. | partly (truncation) |
 | 6a | `masked_lr` | Mask each position, predict it from one-hot characters at all other positions with logistic regression. Out-of-fold predictions. Flag if observed probability below 0.02. | no |
 | 6b | `masked_rf` | Same with a 50-tree random forest. | no |
 | 7 | beta-Max / eRepair | Reference numbers from the paper only (section 6). | n/a |
@@ -55,7 +55,7 @@ review that `docs/MODEL_POLICY.md` requires before a claim goes into a write-up.
 | position_consensus | 0.59 | 0.51 | 0.42 | 0.03 | 0.00 | 0.00 |
 | shape_template | 0.59 | 0.51 | 0.42 | 0.31 | 0.18 | 0.06 |
 | nearest_neighbour | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
-| ngram_lm | 0.11 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
+| ngram_lm | 0.17 | 0.17 | 0.03 | 0.00 | 0.00 | 0.00 |
 | masked_lr | 0.30 | 0.32 | 0.14 | 0.01 | 0.00 | 0.00 |
 | masked_rf | 0.30 | 0.28 | 0.18 | 0.01 | 0.00 | 0.00 |
 
@@ -64,12 +64,14 @@ review that `docs/MODEL_POLICY.md` requires before a claim goes into a write-up.
 | method | date single | time single | isbn single | date triple | time triple | isbn triple |
 |---|---|---|---|---|---|---|
 | position_consensus, shape_template, nearest_neighbour | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
-| ngram_lm | 0.03 | 0.00 | 0.00 | 0.03 | 0.00 | 0.00 |
+| ngram_lm | 0.51 | 0.21 | 0.98 | 0.53 | 0.28 | 0.99 |
 | masked_lr | 0.36 | 0.35 | 0.75 | 0.38 | 0.35 | 0.70 |
 | masked_rf | 0.53 | 0.42 | 0.53 | 0.54 | 0.45 | 0.63 |
 
 Detection F1 is 1.00 (std 0.00) for `position_consensus`, `shape_template` and
-`nearest_neighbour` in every cell. `ngram_lm` is 0.11-0.53, masked predictors 0.53-0.71.
+`nearest_neighbour` in every cell. `ngram_lm` (leave-one-out) is 0.46-0.72, masked predictors 0.53-0.71.
+Section 3 and the appendix were regenerated on 2026-12-10 after the n-gram change; the
+in-sample n-gram numbers quoted in section 4 obs 5 are from the earlier version.
 
 ## 4. Observations
 
@@ -131,13 +133,13 @@ implementing session; items marked *reported* are the reviewer's claim, not yet 
 | 1 | partly | The shortcut is "contains `^!&$%` OR length differs from modal", not "contains a symbol". The template flags equal this rule on 4500/4500 rows *(verified)*. 2-14% of double/triple mutants contain no symbol *(verified: up to 14/100 at double)*. Symbol-only F1 at p = 0.3 is 1.00 on single, 0.85-1.00 across seeds on double/triple *(verified)*. The three template-based methods share one detector, so this is one result, not three. |
 | 2 | partly | Figures correct. "Capped" is too strong, and the non-digit-share explanation is doubtful: *(reported)* date has the lowest delimiter share of the three yet the highest exact repair. Better explanation *(reported)*: repair depends on the mix of mutation types and on how often the modal fill digit is right (date positions 0-1 are always `20`). Estimated bounds from a leave-one-out field model: about 0.63 / 0.55 / 0.46 against observed 0.59 / 0.51 / 0.42. |
 | 3 | supported | Soften "only an alignment step handles it". |
-| 4 | supported | Exact = 0 is structural: all 100 originals are unique and a corrupted row's original is absent from the dataset. Mark nearest-neighbour localisation as N/A: it supplies no suspects, so they default to every changed position *(reported)*. |
-| 5 | explanation disputed | *(reported)* `ngram_lm` trains on the same rows it scores, so each row's own symbol trigram is in the counts. Out-of-fold or leave-one-out recall is 0.89-1.00 at p = 0.3. This is a baseline asymmetry (the masked predictors are out-of-fold). `ngram_lm` numbers must not be used as a bar until fixed. Precision 0.78-1.00 holds only at p = 0.3. |
-| 6 | explanation disputed | Damage figures correct. *(reported)* A well-calibrated predictor gives an unpredictable digit about 0.1 probability, so the 0.02 threshold alone would not cause this. The cause looks like overconfident probabilities: RF damage is flat from threshold 0.005 to 0.02 (exact-zero probabilities); LR damage drops to 1-2% at 0.005. Report as configuration-specific, with a threshold-sensitivity table. |
+| 4 | supported | Exact = 0 is structural: all 100 originals are unique and a corrupted row's original is absent from the dataset. Mark nearest-neighbour localisation as N/A: it supplies no suspects, so they default to every changed position *(verified from code)*. |
+| 5 | explanation disputed; **fixed** | *(verified 2026-12-10)* `ngram_lm` trained on the same rows it scored, so each row's own symbol trigram was in the counts. Now leave-one-out: recall 0.85-1.00 and F1 0.46-0.72 at p = 0.3 (reviewer reported 0.89-1.00). Damage rises sharply as a side effect (see 4b). This is a baseline asymmetry (the masked predictors are out-of-fold). `ngram_lm` numbers must not be used as a bar until fixed. Precision 0.78-1.00 holds only at p = 0.3. |
+| 6 | explanation corrected | Damage figures correct. *(verified 2026-12-10, see 4b)* A well-calibrated predictor gives an unpredictable digit about 0.1 probability, so the 0.02 threshold alone would not cause this. The cause looks like overconfident probabilities: RF damage is flat from threshold 0.005 to 0.02 (exact-zero probabilities); LR damage drops to 1-2% at 0.005. Report as configuration-specific, with a threshold-sensitivity table. |
 | 7 | partly | Triple mutations are not consecutive *(verified)*. *(reported)* With a clean template, alignment recovers 0.33 / 0.18 / 0.08 on triple, so the other methods fail for lack of alignment, not for lack of recoverable information. |
 | 8 | now diagnosed | The symbol-leak hypothesis was wrong: it tested for extra symbol classes. The template instead accepts the **digit class at delimiter slots** (date position 4 in 5 of 5 seeds, position 7 in 4 of 5; time positions 2 and 5 in 4-5 of 5) at triple, p = 0.5 *(verified)*. Same-length shifted mutants push digits into those slots above the 5% support threshold. *(reported)* With a clean template the same rows repair at 0.32 vs 0.17 (date). The single-level rise 0.54 to 0.64 is within noise (SD about 0.15 at p = 0.1). |
 | 9 | partly | Detection SD is tiny, but repair SD reaches 0.21 at p = 0.1 and n-gram detection SD up to 0.26 *(reported)*. Seeds are not independent replicates. |
-| 10 | partly | Our `valid_rate` includes clean rows (do-nothing scores 0.70), so it is not comparable to the paper. *(reported)* On corrupted rows only, the template methods and nearest neighbour reach about 0.9-1.00, which matches beta-Max's 50/50 on these formats: validity does not discriminate methods here. Add a `valid_rate_corrupted` metric. |
+| 10 | partly | Our `valid_rate` includes clean rows (do-nothing scores 0.70), so it is not comparable to the paper. *(verified 2026-12-10)* On corrupted rows only, the template methods and nearest neighbour reach about 0.9-1.00, which matches beta-Max's 50/50 on these formats: validity does not discriminate methods here. `valid_rate_corrupted` added and verified 2026-12-10 (see 4b). |
 
 Additional findings *(reported)*:
 
@@ -151,6 +153,91 @@ Additional findings *(reported)*:
 - A Phase 2 model that sees one row's other positions reduces to the template on the DB
   corruption. The honest claim there is "matches the template and yields readable rules", not
   "beats".
+
+### 4b. Follow-up measurements (2026-12-10)
+
+All numbers here were produced by this session's code and grid (`results/`, `results/tau_sweep/`)
+and are therefore *verified*. p = 0.3, mean over seeds 1-5.
+
+**N-gram: in-sample vs leave-one-out.** Cells are detection recall / detection F1 / damage rate.
+
+| version | level | date | time | isbn |
+|---|---|---|---|---|
+| in-sample (old) | single | 0.28 / 0.41 / 0.03 | 0.06 / 0.11 / 0.00 | 0.07 / 0.12 / 0.00 |
+| in-sample (old) | triple | 0.39 / 0.53 / 0.03 | 0.09 / 0.17 / 0.00 | 0.07 / 0.12 / 0.00 |
+| leave-one-out (new) | single | 0.93 / 0.60 / 0.51 | 0.85 / 0.72 / 0.21 | 1.00 / 0.47 / 0.98 |
+| leave-one-out (new) | triple | 0.91 / 0.58 / 0.53 | 0.93 / 0.72 / 0.28 | 0.99 / 0.46 / 0.99 |
+
+Leave-one-out removes the self-vouching effect, so recall rises to 0.85-1.00, as the review
+predicted. It also removes the protection that every *clean* row's rare trigrams had: damage rises
+to 0.21-0.99. On isbn almost every two-digit context is rare, so nearly every clean row is
+flagged. Neither version is a good repairer. The leave-one-out version is kept as the baseline
+because it is consistent with the out-of-fold masked predictors (D-027). Detection precision
+across rates is 0.10-0.76 and is bounded by the corruption rate, so the earlier precision claim
+"0.78-1.00" no longer holds.
+
+**Masked predictors: threshold sensitivity.** Cells are damage rate / exact repair at thresholds
+0.005, 0.01, 0.02 (the fixed value), 0.05. This is a sensitivity analysis, not tuning.
+
+| method | level | format | 0.005 | 0.01 | 0.02 | 0.05 |
+|---|---|---|---|---|---|---|
+| masked_lr | single | date | 0.02 / 0.45 | 0.09 / 0.45 | 0.36 / 0.30 | 0.80 / 0.07 |
+| masked_lr | single | time | 0.02 / 0.45 | 0.13 / 0.47 | 0.35 / 0.32 | 0.81 / 0.13 |
+| masked_lr | single | isbn | 0.01 / 0.34 | 0.22 / 0.29 | 0.75 / 0.14 | 1.00 / 0.00 |
+| masked_lr | triple | date | 0.03 / 0.02 | 0.10 / 0.02 | 0.38 / 0.01 | 0.82 / 0.01 |
+| masked_lr | triple | time | 0.00 / 0.01 | 0.09 / 0.01 | 0.35 / 0.00 | 0.83 / 0.00 |
+| masked_lr | triple | isbn | 0.01 / 0.00 | 0.23 / 0.00 | 0.70 / 0.00 | 1.00 / 0.00 |
+| masked_rf | single | date | 0.52 / 0.30 | 0.52 / 0.30 | 0.53 / 0.30 | 0.84 / 0.07 |
+| masked_rf | single | time | 0.42 / 0.28 | 0.42 / 0.28 | 0.42 / 0.28 | 0.90 / 0.09 |
+| masked_rf | single | isbn | 0.53 / 0.18 | 0.53 / 0.18 | 0.53 / 0.18 | 0.97 / 0.01 |
+| masked_rf | triple | date | 0.54 / 0.01 | 0.54 / 0.01 | 0.54 / 0.01 | 0.88 / 0.00 |
+| masked_rf | triple | time | 0.45 / 0.00 | 0.45 / 0.00 | 0.45 / 0.00 | 0.87 / 0.00 |
+| masked_rf | triple | isbn | 0.63 / 0.00 | 0.63 / 0.00 | 0.63 / 0.00 | 0.97 / 0.00 |
+
+- Random forest damage is identical from 0.005 to 0.02: its probabilities are exactly zero for
+  many valid characters, so no threshold in that range helps. This confirms the review.
+- Logistic regression damage falls to 0.00-0.03 at 0.005, and exact repair rises to 0.34-0.45 on
+  single (still below `shape_template`'s 0.42-0.59). This also confirms the review: the damage at
+  0.02 is a calibration and threshold effect, not an inherent limit of masked prediction.
+- The threshold stays at 0.02. Picking 0.005 from this table would be tuning on scored rows.
+
+**Probes (detection only).** Range of detection F1 over date / time / isbn.
+
+| probe | single | double | triple |
+|---|---|---|---|
+| `probe_symbol` | 1.00-1.00 | 0.90-0.95 | 0.97-0.99 |
+| `probe_length` | 0.15-0.30 | 0.75-0.85 | 0.85-0.89 |
+| `probe_symbol_or_length` | 1.00-1.00 | 1.00-1.00 | 1.00-1.00 |
+| `probe_position_support` | 0.96-0.98 | 0.92-1.00 | 0.95-1.00 |
+
+- `probe_symbol_or_length` scores 1.00 in every cell and equals the template methods' flags.
+- `probe_position_support` uses **no** knowledge of the corruption generator and still reaches
+  0.92-1.00 on the DB corruption. Any character that is rare at its position betrays a mutant.
+  Detection on this data needs no learned model at all.
+- `probe_length` alone gets 0.15-0.30 on single and 0.75-0.89 on double/triple.
+
+**New metrics.** Left block: `row_accuracy` (fraction of *all* rows equal to the original; do
+nothing = 0.70). Right block: `valid_rate_corrupted` (validator acceptance over corrupted rows only).
+Columns: single date / time / isbn, then triple date / time / isbn.
+
+| method | ra s-date | ra s-time | ra s-isbn | ra t-date | ra t-time | ra t-isbn | vc s-date | vc s-time | vc s-isbn | vc t-date | vc t-time | vc t-isbn |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| do_nothing | 0.70 | 0.70 | 0.70 | 0.70 | 0.70 | 0.70 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
+| position_consensus | 0.88 | 0.85 | 0.83 | 0.71 | 0.70 | 0.70 | 1.00 | 1.00 | 1.00 | 0.83 | 1.00 | 1.00 |
+| shape_template | 0.88 | 0.85 | 0.83 | 0.79 | 0.75 | 0.72 | 1.00 | 1.00 | 1.00 | 0.91 | 1.00 | 1.00 |
+| nearest_neighbour | 0.70 | 0.70 | 0.70 | 0.70 | 0.70 | 0.70 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
+| ngram_lm | 0.39 | 0.60 | 0.02 | 0.33 | 0.50 | 0.01 | 0.43 | 0.65 | 0.31 | 0.01 | 0.13 | 0.05 |
+| masked_lr | 0.54 | 0.55 | 0.22 | 0.44 | 0.45 | 0.21 | 0.95 | 0.93 | 0.99 | 0.16 | 0.23 | 0.16 |
+| masked_rf | 0.42 | 0.49 | 0.38 | 0.32 | 0.38 | 0.26 | 0.90 | 0.90 | 0.87 | 0.13 | 0.15 | 0.14 |
+
+- **Only the two template methods beat doing nothing on row accuracy.** `shape_template` reaches
+  0.72-0.88. `nearest_neighbour` exactly equals the floor (0.70), and `ngram_lm`, `masked_lr` and
+  `masked_rf` fall below it, so applying them makes the dataset worse overall.
+- `valid_rate_corrupted` reproduces the review: the template methods and nearest neighbour reach
+  1.00 except `shape_template` on date triple (0.91) and `position_consensus` there (0.83).
+  Validator acceptance does not separate methods here and is not a usable headline metric.
+- The Phase 3 bar in section 5 is unchanged: `shape_template` is the best exact repair in every
+  format and level, including double (0.28 / 0.28 / 0.20).
 
 ## 5. Success criteria derived from the baselines
 
@@ -236,8 +323,9 @@ Repair"), text extracted and key figures spot-checked against the extracted text
 
 ## Appendix: full tables, p = 0.3, mean ± standard deviation over seeds 1-5
 
-Rows are methods. Columns are formats. One block per mutation level.
-
+Regenerated 2026-12-10 from `results/summary.csv` (leave-one-out `ngram_lm`). Rows are baseline
+methods (probes and the in-sample n-gram are in section 4b). Columns are formats. One block per
+mutation level.
 
 ### detect_f1
 
@@ -249,7 +337,7 @@ Rows are methods. Columns are formats. One block per mutation level.
 | position_consensus | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
 | shape_template | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
 | nearest_neighbour | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
-| ngram_lm | 0.41 ± 0.09 | 0.11 ± 0.05 | 0.12 ± 0.04 |
+| ngram_lm | 0.60 ± 0.03 | 0.72 ± 0.06 | 0.47 ± 0.00 |
 | masked_lr | 0.69 ± 0.03 | 0.68 ± 0.06 | 0.53 ± 0.01 |
 | masked_rf | 0.60 ± 0.03 | 0.63 ± 0.05 | 0.60 ± 0.03 |
 
@@ -261,7 +349,7 @@ Rows are methods. Columns are formats. One block per mutation level.
 | position_consensus | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
 | shape_template | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
 | nearest_neighbour | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
-| ngram_lm | 0.44 ± 0.04 | 0.16 ± 0.07 | 0.16 ± 0.03 |
+| ngram_lm | 0.58 ± 0.03 | 0.70 ± 0.05 | 0.47 ± 0.00 |
 | masked_lr | 0.68 ± 0.05 | 0.69 ± 0.03 | 0.54 ± 0.01 |
 | masked_rf | 0.62 ± 0.04 | 0.66 ± 0.03 | 0.59 ± 0.02 |
 
@@ -273,7 +361,7 @@ Rows are methods. Columns are formats. One block per mutation level.
 | position_consensus | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
 | shape_template | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
 | nearest_neighbour | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
-| ngram_lm | 0.53 ± 0.11 | 0.17 ± 0.06 | 0.12 ± 0.07 |
+| ngram_lm | 0.58 ± 0.02 | 0.72 ± 0.04 | 0.46 ± 0.01 |
 | masked_lr | 0.69 ± 0.04 | 0.71 ± 0.02 | 0.55 ± 0.01 |
 | masked_rf | 0.61 ± 0.03 | 0.65 ± 0.02 | 0.58 ± 0.01 |
 
@@ -287,7 +375,7 @@ Rows are methods. Columns are formats. One block per mutation level.
 | position_consensus | 0.99 ± 0.01 | 1.00 ± 0.00 | 1.00 ± 0.00 |
 | shape_template | 0.99 ± 0.01 | 1.00 ± 0.00 | 1.00 ± 0.00 |
 | nearest_neighbour | 0.51 ± 0.03 | 0.48 ± 0.01 | 0.24 ± 0.00 |
-| ngram_lm | 0.34 ± 0.08 | 0.11 ± 0.05 | 0.12 ± 0.04 |
+| ngram_lm | 0.19 ± 0.02 | 0.58 ± 0.04 | 0.10 ± 0.01 |
 | masked_lr | 0.54 ± 0.02 | 0.53 ± 0.04 | 0.32 ± 0.01 |
 | masked_rf | 0.44 ± 0.03 | 0.53 ± 0.06 | 0.39 ± 0.03 |
 
@@ -299,7 +387,7 @@ Rows are methods. Columns are formats. One block per mutation level.
 | position_consensus | 0.57 ± 0.01 | 0.64 ± 0.02 | 0.52 ± 0.04 |
 | shape_template | 0.83 ± 0.05 | 0.87 ± 0.03 | 0.84 ± 0.06 |
 | nearest_neighbour | 0.62 ± 0.03 | 0.63 ± 0.02 | 0.38 ± 0.01 |
-| ngram_lm | 0.25 ± 0.03 | 0.11 ± 0.05 | 0.10 ± 0.02 |
+| ngram_lm | 0.26 ± 0.03 | 0.50 ± 0.04 | 0.15 ± 0.01 |
 | masked_lr | 0.47 ± 0.03 | 0.48 ± 0.03 | 0.33 ± 0.03 |
 | masked_rf | 0.41 ± 0.03 | 0.44 ± 0.04 | 0.35 ± 0.04 |
 
@@ -311,7 +399,7 @@ Rows are methods. Columns are formats. One block per mutation level.
 | position_consensus | 0.61 ± 0.06 | 0.67 ± 0.01 | 0.63 ± 0.03 |
 | shape_template | 0.88 ± 0.03 | 0.90 ± 0.03 | 0.83 ± 0.03 |
 | nearest_neighbour | 0.70 ± 0.03 | 0.70 ± 0.01 | 0.47 ± 0.01 |
-| ngram_lm | 0.27 ± 0.04 | 0.10 ± 0.05 | 0.05 ± 0.03 |
+| ngram_lm | 0.29 ± 0.03 | 0.50 ± 0.03 | 0.18 ± 0.01 |
 | masked_lr | 0.49 ± 0.05 | 0.53 ± 0.03 | 0.41 ± 0.04 |
 | masked_rf | 0.43 ± 0.05 | 0.48 ± 0.05 | 0.42 ± 0.04 |
 
@@ -325,7 +413,7 @@ Rows are methods. Columns are formats. One block per mutation level.
 | position_consensus | 0.59 ± 0.05 | 0.51 ± 0.09 | 0.42 ± 0.07 |
 | shape_template | 0.59 ± 0.05 | 0.51 ± 0.09 | 0.42 ± 0.07 |
 | nearest_neighbour | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
-| ngram_lm | 0.11 ± 0.07 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| ngram_lm | 0.17 ± 0.06 | 0.17 ± 0.07 | 0.03 ± 0.01 |
 | masked_lr | 0.30 ± 0.02 | 0.32 ± 0.04 | 0.14 ± 0.07 |
 | masked_rf | 0.30 ± 0.03 | 0.28 ± 0.07 | 0.18 ± 0.03 |
 
@@ -337,7 +425,7 @@ Rows are methods. Columns are formats. One block per mutation level.
 | position_consensus | 0.05 ± 0.04 | 0.05 ± 0.03 | 0.00 ± 0.00 |
 | shape_template | 0.28 ± 0.11 | 0.28 ± 0.08 | 0.20 ± 0.02 |
 | nearest_neighbour | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
-| ngram_lm | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| ngram_lm | 0.00 ± 0.00 | 0.01 ± 0.01 | 0.00 ± 0.00 |
 | masked_lr | 0.07 ± 0.02 | 0.03 ± 0.02 | 0.00 ± 0.00 |
 | masked_rf | 0.04 ± 0.01 | 0.03 ± 0.03 | 0.00 ± 0.00 |
 
@@ -363,7 +451,7 @@ Rows are methods. Columns are formats. One block per mutation level.
 | position_consensus | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
 | shape_template | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
 | nearest_neighbour | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
-| ngram_lm | 0.03 ± 0.01 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| ngram_lm | 0.51 ± 0.02 | 0.21 ± 0.03 | 0.98 ± 0.02 |
 | masked_lr | 0.36 ± 0.02 | 0.35 ± 0.06 | 0.75 ± 0.02 |
 | masked_rf | 0.53 ± 0.04 | 0.42 ± 0.05 | 0.53 ± 0.10 |
 
@@ -375,7 +463,7 @@ Rows are methods. Columns are formats. One block per mutation level.
 | position_consensus | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
 | shape_template | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
 | nearest_neighbour | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
-| ngram_lm | 0.04 ± 0.01 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| ngram_lm | 0.55 ± 0.05 | 0.26 ± 0.02 | 0.98 ± 0.01 |
 | masked_lr | 0.39 ± 0.07 | 0.39 ± 0.05 | 0.73 ± 0.04 |
 | masked_rf | 0.53 ± 0.10 | 0.45 ± 0.06 | 0.61 ± 0.05 |
 
@@ -387,7 +475,7 @@ Rows are methods. Columns are formats. One block per mutation level.
 | position_consensus | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
 | shape_template | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
 | nearest_neighbour | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
-| ngram_lm | 0.03 ± 0.01 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| ngram_lm | 0.53 ± 0.05 | 0.28 ± 0.03 | 0.99 ± 0.02 |
 | masked_lr | 0.38 ± 0.09 | 0.35 ± 0.04 | 0.70 ± 0.04 |
 | masked_rf | 0.54 ± 0.07 | 0.45 ± 0.04 | 0.63 ± 0.04 |
 
@@ -401,7 +489,7 @@ Rows are methods. Columns are formats. One block per mutation level.
 | position_consensus | 0.61 ± 0.07 | 0.58 ± 0.08 | 0.42 ± 0.07 |
 | shape_template | 0.61 ± 0.07 | 0.58 ± 0.08 | 0.42 ± 0.07 |
 | nearest_neighbour | -1.27 ± 0.09 | -1.63 ± 0.05 | -5.20 ± 0.13 |
-| ngram_lm | -0.08 ± 0.20 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| ngram_lm | -1.57 ± 0.41 | -0.12 ± 0.10 | -4.64 ± 0.61 |
 | masked_lr | 0.07 ± 0.02 | 0.13 ± 0.13 | -0.74 ± 0.11 |
 | masked_rf | -0.06 ± 0.09 | 0.13 ± 0.17 | -0.30 ± 0.15 |
 
@@ -413,7 +501,7 @@ Rows are methods. Columns are formats. One block per mutation level.
 | position_consensus | -1.03 ± 0.28 | -0.89 ± 0.46 | -1.71 ± 0.26 |
 | shape_template | 0.75 ± 0.16 | 0.71 ± 0.19 | 0.53 ± 0.15 |
 | nearest_neighbour | -0.51 ± 0.15 | -1.01 ± 0.08 | -4.45 ± 0.17 |
-| ngram_lm | -0.25 ± 0.14 | -0.03 ± 0.06 | -0.08 ± 0.09 |
+| ngram_lm | -1.31 ± 0.31 | -0.73 ± 0.25 | -3.92 ± 0.33 |
 | masked_lr | -0.43 ± 0.34 | -0.52 ± 0.12 | -1.54 ± 0.21 |
 | masked_rf | -0.59 ± 0.25 | -0.93 ± 0.18 | -1.37 ± 0.21 |
 
@@ -425,7 +513,7 @@ Rows are methods. Columns are formats. One block per mutation level.
 | position_consensus | -0.51 ± 0.38 | -0.33 ± 0.10 | -1.59 ± 0.10 |
 | shape_template | 1.48 ± 0.33 | 1.42 ± 0.17 | 0.56 ± 0.17 |
 | nearest_neighbour | 0.21 ± 0.17 | -0.39 ± 0.11 | -3.83 ± 0.13 |
-| ngram_lm | -0.15 ± 0.16 | -0.08 ± 0.07 | -0.07 ± 0.15 |
+| ngram_lm | -1.06 ± 0.19 | -0.48 ± 0.11 | -4.15 ± 0.57 |
 | masked_lr | -0.41 ± 0.33 | -0.29 ± 0.09 | -1.33 ± 0.30 |
 | masked_rf | -0.59 ± 0.36 | -0.53 ± 0.23 | -1.23 ± 0.29 |
 
@@ -439,7 +527,7 @@ Rows are methods. Columns are formats. One block per mutation level.
 | position_consensus | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
 | shape_template | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
 | nearest_neighbour | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
-| ngram_lm | 0.77 ± 0.02 | 0.72 ± 0.01 | 0.72 ± 0.01 |
+| ngram_lm | 0.56 ± 0.05 | 0.88 ± 0.03 | 0.33 ± 0.04 |
 | masked_lr | 0.98 ± 0.02 | 0.98 ± 0.02 | 1.00 ± 0.01 |
 | masked_rf | 0.96 ± 0.02 | 0.96 ± 0.04 | 0.96 ± 0.04 |
 
@@ -451,7 +539,7 @@ Rows are methods. Columns are formats. One block per mutation level.
 | position_consensus | 0.90 ± 0.10 | 0.96 ± 0.09 | 0.96 ± 0.08 |
 | shape_template | 0.98 ± 0.02 | 1.00 ± 0.01 | 0.98 ± 0.04 |
 | nearest_neighbour | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
-| ngram_lm | 0.70 ± 0.01 | 0.70 ± 0.00 | 0.70 ± 0.00 |
+| ngram_lm | 0.44 ± 0.06 | 0.73 ± 0.03 | 0.24 ± 0.02 |
 | masked_lr | 0.79 ± 0.02 | 0.78 ± 0.02 | 0.76 ± 0.01 |
 | masked_rf | 0.78 ± 0.02 | 0.77 ± 0.01 | 0.75 ± 0.01 |
 
@@ -463,6 +551,82 @@ Rows are methods. Columns are formats. One block per mutation level.
 | position_consensus | 0.95 ± 0.11 | 1.00 ± 0.00 | 1.00 ± 0.00 |
 | shape_template | 0.97 ± 0.06 | 1.00 ± 0.00 | 1.00 ± 0.00 |
 | nearest_neighbour | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
-| ngram_lm | 0.70 ± 0.00 | 0.70 ± 0.00 | 0.70 ± 0.00 |
+| ngram_lm | 0.42 ± 0.03 | 0.71 ± 0.01 | 0.23 ± 0.03 |
 | masked_lr | 0.75 ± 0.02 | 0.77 ± 0.03 | 0.75 ± 0.02 |
 | masked_rf | 0.74 ± 0.02 | 0.75 ± 0.02 | 0.74 ± 0.02 |
+
+### valid_rate_corrupted
+
+**single**
+
+| method | date | time | isbn |
+|---|---|---|---|
+| do_nothing | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| position_consensus | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
+| shape_template | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
+| nearest_neighbour | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
+| ngram_lm | 0.43 ± 0.06 | 0.65 ± 0.08 | 0.31 ± 0.08 |
+| masked_lr | 0.95 ± 0.05 | 0.93 ± 0.08 | 0.99 ± 0.03 |
+| masked_rf | 0.90 ± 0.04 | 0.90 ± 0.09 | 0.87 ± 0.12 |
+
+**double**
+
+| method | date | time | isbn |
+|---|---|---|---|
+| do_nothing | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| position_consensus | 0.65 ± 0.32 | 0.87 ± 0.30 | 0.88 ± 0.27 |
+| shape_template | 0.95 ± 0.05 | 0.99 ± 0.03 | 0.94 ± 0.13 |
+| nearest_neighbour | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
+| ngram_lm | 0.08 ± 0.08 | 0.17 ± 0.06 | 0.09 ± 0.06 |
+| masked_lr | 0.30 ± 0.08 | 0.27 ± 0.05 | 0.21 ± 0.03 |
+| masked_rf | 0.27 ± 0.08 | 0.25 ± 0.02 | 0.18 ± 0.03 |
+
+**triple**
+
+| method | date | time | isbn |
+|---|---|---|---|
+| do_nothing | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| position_consensus | 0.83 ± 0.37 | 1.00 ± 0.00 | 1.00 ± 0.00 |
+| shape_template | 0.91 ± 0.19 | 1.00 ± 0.00 | 1.00 ± 0.00 |
+| nearest_neighbour | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
+| ngram_lm | 0.01 ± 0.02 | 0.13 ± 0.05 | 0.05 ± 0.04 |
+| masked_lr | 0.16 ± 0.08 | 0.23 ± 0.10 | 0.16 ± 0.08 |
+| masked_rf | 0.13 ± 0.08 | 0.15 ± 0.07 | 0.14 ± 0.06 |
+
+### row_accuracy
+
+**single**
+
+| method | date | time | isbn |
+|---|---|---|---|
+| do_nothing | 0.70 ± 0.00 | 0.70 ± 0.00 | 0.70 ± 0.00 |
+| position_consensus | 0.88 ± 0.02 | 0.85 ± 0.03 | 0.83 ± 0.02 |
+| shape_template | 0.88 ± 0.02 | 0.85 ± 0.03 | 0.83 ± 0.02 |
+| nearest_neighbour | 0.70 ± 0.00 | 0.70 ± 0.00 | 0.70 ± 0.00 |
+| ngram_lm | 0.39 ± 0.02 | 0.60 ± 0.02 | 0.02 ± 0.01 |
+| masked_lr | 0.54 ± 0.01 | 0.55 ± 0.05 | 0.22 ± 0.03 |
+| masked_rf | 0.42 ± 0.03 | 0.49 ± 0.03 | 0.38 ± 0.07 |
+
+**double**
+
+| method | date | time | isbn |
+|---|---|---|---|
+| do_nothing | 0.70 ± 0.00 | 0.70 ± 0.00 | 0.70 ± 0.00 |
+| position_consensus | 0.72 ± 0.01 | 0.71 ± 0.01 | 0.70 ± 0.00 |
+| shape_template | 0.78 ± 0.03 | 0.78 ± 0.02 | 0.76 ± 0.01 |
+| nearest_neighbour | 0.70 ± 0.00 | 0.70 ± 0.00 | 0.70 ± 0.00 |
+| ngram_lm | 0.32 ± 0.03 | 0.52 ± 0.02 | 0.02 ± 0.01 |
+| masked_lr | 0.45 ± 0.04 | 0.44 ± 0.04 | 0.19 ± 0.03 |
+| masked_rf | 0.34 ± 0.07 | 0.40 ± 0.05 | 0.28 ± 0.04 |
+
+**triple**
+
+| method | date | time | isbn |
+|---|---|---|---|
+| do_nothing | 0.70 ± 0.00 | 0.70 ± 0.00 | 0.70 ± 0.00 |
+| position_consensus | 0.71 ± 0.01 | 0.70 ± 0.00 | 0.70 ± 0.00 |
+| shape_template | 0.79 ± 0.02 | 0.75 ± 0.02 | 0.72 ± 0.01 |
+| nearest_neighbour | 0.70 ± 0.00 | 0.70 ± 0.00 | 0.70 ± 0.00 |
+| ngram_lm | 0.33 ± 0.04 | 0.50 ± 0.02 | 0.01 ± 0.01 |
+| masked_lr | 0.44 ± 0.07 | 0.45 ± 0.03 | 0.21 ± 0.02 |
+| masked_rf | 0.32 ± 0.06 | 0.38 ± 0.03 | 0.26 ± 0.03 |

@@ -61,8 +61,10 @@
 
 ## Phase 4: Hard mode and shortcut check
 
-- The DB corruption only substitutes `^ ! & $ %`, which never occur in clean data, so "contains one
-  of those" detects everything. Report the DB as given, and also build harder corruption from the
+- The DB corruption injects `^ ! & $ %`, which never occur in clean data, and otherwise inserts or
+  deletes characters. "Contains one of those symbols, or has a non-modal length" detects every
+  corrupted row (`probe_symbol_or_length`; 2-14% of double/triple mutants contain no symbol and
+  are caught by length alone). Report the DB as given, and also build harder corruption from the
   same clean rows (digit-for-digit substitution, deletion, insertion, swap, truncation).
 - Shortcut probe: a model that sees only the 5-symbol flag must be clearly beaten on hard mode.
 - Expect all methods to degrade; say so in the results.

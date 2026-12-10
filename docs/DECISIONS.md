@@ -236,6 +236,70 @@ Model attribution follows `docs/MODEL_POLICY.md`. Unless stated, work was done b
   metrics and probes, a base-string-level held-out split, and the ROADMAP edits.
 - **Status:** accepted; review text in `BASELINES.md` 4a.
 
+### D-027 `ngram_lm` scored leave-one-out (supersedes the scoring part of D-017; resolves P-9)
+- **Decision:** each row is scored and repaired with its own n-grams removed from the counts.
+  The old in-sample version is kept as `ngram_lm_insample`, a labelled variant, not a baseline.
+- **Why:** in-sample, a row's own corrupted trigram raises its own probability above the
+  threshold in sparse contexts, so the model vouches for its own errors. The masked predictors
+  are out-of-fold, so the two baselines were not comparable.
+- **Evidence:** `test_ngram_is_leave_one_out` (a symbol missed in-sample is flagged LOO). Grid at
+  p = 0.3: recall 0.06-0.39 to 0.85-1.00, detection F1 0.11-0.53 to 0.46-0.72.
+- **Consequences:** damage rises from 0.00-0.04 to 0.21-0.99 (isbn about 0.98), because rare valid
+  trigrams are no longer protected by their own counts. The baseline is honest but harmful.
+  Recorded in `BASELINES.md` 4b. Old numbers stay in the 2026-12-06 text of section 4.
+- **Code:** `baselines.py`, `runner.py` (variant registry), `tests/test_baselines.py`.
+- **Status:** accepted.
+
+### D-028 Detection-only probes in a separate registry (resolves P-10 in part)
+- **Decision:** `probes.py` adds `probe_symbol`, `probe_length`, `probe_symbol_or_length` and
+  `probe_position_support`. They return rows unchanged and supply only `flagged`. They live in
+  `PROBES`, outside `METHODS`, with a `probe_` prefix, and are run only when named.
+- **Why:** they quantify how much of a detection score a trivial rule explains. Keeping them out
+  of the baseline registry stops any table from presenting them as baselines. The symbol probes
+  use knowledge of the corruption generator, which their docstrings state.
+- **`probe_position_support` definition (fixed before running):** among modal-width rows, the
+  leave-one-out support of character c at position i is the fraction of the other rows with c
+  at i. A row is flagged if any character has support below 0.02, or if its width is not modal.
+  0.02 was chosen as the project's common threshold, not from data.
+- **Evidence:** `tests/test_probes.py`; symbol-or-length equals template flags. Position support
+  reaches detection F1 0.92-1.00 without generator knowledge.
+- **Status:** accepted.
+
+### D-029 Two metrics added, defaults unchanged (resolves P-10 in part)
+- **Decision:** `evaluate` adds `valid_rate_corrupted` (validator acceptance over corrupted rows)
+  and `row_accuracy` (fraction of all rows equal to the original). No existing key or default
+  changed, so earlier numbers stay valid.
+- **Why:** `valid_rate` mixes in clean rows (do nothing = 0.70) and is not comparable to the
+  paper. `row_accuracy` is a single net score that rewards repair and penalises damage.
+- **Evidence:** `test_new_metrics`. Result: only the template methods beat doing nothing on
+  row accuracy; n-gram and masked predictors fall below the floor.
+- **Status:** accepted.
+
+### D-030 Threshold sensitivity for masked predictors, without tuning (resolves P-10 in part)
+- **Decision:** `masked_lr` / `masked_rf` accept a `tau` argument (default unchanged at 0.02).
+  `scripts/tau_sweep.py` reports damage and exact repair at 0.005, 0.01, 0.02 and 0.05.
+- **Why:** the review attributed the damage to calibration, not to small folds. A sweep tests
+  that. The threshold is not changed, because choosing it from scored rows is tuning, and the
+  shared base strings leak across seeds, levels and rates (P-6).
+- **Evidence:** RF damage identical from 0.005 to 0.02 (exact-zero probabilities); LR damage
+  0.00-0.03 at 0.005 with exact repair 0.34-0.45 on single, still below `shape_template`.
+- **Status:** accepted; a tuned variant waits for P-6.
+
+### D-031 Roadmap Phase 4 shortcut sentence corrected
+- **Decision:** "contains one of those detects everything" now reads symbol OR non-modal length,
+  citing the probe. Factual correction only. The Phase 6 held-out wording and the exit criteria
+  were left unchanged, because they change protocol and wait for approval (P-6, P-11).
+- **Code:** `ROADMAP.md`. **Status:** accepted.
+
+### D-032 Commits are now made in-session (supersedes the git notes in D-010 and D-025)
+- **Decision:** from 2026-12-10 the implementing session runs `git commit` itself, on the user's
+  instruction. Commit text stays objective and academic, with no co-author trailers and no
+  mention of tooling. Each commit stages explicit paths, runs the tests first and holds one
+  logical change. `results/` is never committed. Pushing still requires the user's approval.
+- **Note:** `CLAUDE.md` still says "User runs git". It has not been edited: it is the project's
+  instruction file, and the user decides that change.
+- **Status:** accepted.
+
 ---
 
 ## C. Pending and planned decisions
@@ -263,11 +327,8 @@ These are not made yet. Each states the options and who should decide.
 - **P-7 Reference table of paper numbers next to results (D-023).** User decision.
 - **P-8 (closed 2026-12-07):** the `shape_template` drop at triple, p = 0.5 is explained by the
   digit class entering delimiter slots (see D-013 update and `BASELINES.md` 4a).
-- **P-9 Make `ngram_lm` out-of-fold or leave-one-out** so it matches the masked predictors
-  (reported asymmetry, obs 5). Sonnet work once approved.
-- **P-10 Add probes and metrics** (proposed by the review): symbol-or-length rule, length-only
-  probe, per-position exact-digit support detector, `valid_rate_corrupted`, whole-dataset row
-  accuracy, threshold-sensitivity table for the masked predictors.
+- **P-9 (closed 2026-12-10, D-027).**
+- **P-10 (closed 2026-12-10, D-028 to D-030).** Still open from it: a tuned masked variant (waits for P-6).
 - **P-11 Success criteria wording** proposed by the review (Phase 2 sanity gate plus a hard-mode
   evidence claim with a paired bootstrap over base strings; Phase 3 non-inferiority margin 0.05
   and damage at most 0.02; Phase 4 symbol-free corruption). Needs your approval before ROADMAP.md
