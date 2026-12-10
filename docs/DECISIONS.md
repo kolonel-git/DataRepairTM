@@ -488,6 +488,44 @@ Model attribution follows `docs/MODEL_POLICY.md`. Unless stated, work was done b
   `X` false alarms are handled before Phase 3 (they would cost about 3% pooled damage).
 - **Status:** recorded; Phase 2 exit decision pending.
 
+### D-046 Alignment review and variant-study directive (user, 2026-12-11)
+- **What happened:** two independent Opus reviews (one blind, one given the earlier Phase 2
+  findings) judged the project against the owner's goals: the TM must learn the format from
+  the corrupted data and measurably beat counting baselines on exact repair, on all six formats
+  and on hard corruption. Both found the Phase 2 TM identical to a per-position modal-class
+  counter (13,500 of 13,500 row flags), with theta and denoising rounds inert, a class target
+  that cannot propose a digit, and no evidence on ipv4, ipv6, url or hard mode.
+- **Decision (user):** "Create branches and try out the top 4 choices - update the roadmap and
+  all other documentation accordingly. Also, do not wait for my approval. Just run everything,
+  evaluate it, and create a report." The four are V1-V4 of `docs/VARIANT_STUDY.md`.
+- **Open:** D-033 ("match first") against the goals' "matching is not a success" is not
+  settled by this directive. The study reports both non-inferiority and superiority for every
+  comparison; the owner decides which governs.
+- **Status:** accepted.
+
+### D-047 Variant study design (pre-registered)
+- **Decision:** masked exact-character prediction with context features, row-grouped
+  out-of-fold scoring inside each dataset, a shared greedy repair search with abstention, and
+  feature-matched counting comparators (`modal`, `wb_counter`, `logreg`) plus `shape_template`.
+  Grids, selection, gates and the hard-mode generator are fixed in `docs/VARIANT_STUDY.md`
+  before any variant is trained.
+- **Why:** the reviews showed a TM can only beat counting if it can express something a
+  feature-matched counter cannot (shared clauses, negated literals, whole-row patterns). The
+  comparison must hold features, folds, search and abstention fixed so only the scorer differs.
+- **Alternatives rejected:** re-running the Phase 2 grid (its question is answered); a
+  detection-only study (the goals rank exact repair first); Regression, sparse, absorbing and
+  probabilistic TMs (survey: poor fit or no implementation).
+- **Evidence:** literature survey 2026-12-11 (Opus); tmu 0.8.3 API checked in the installed
+  package.
+- **Status:** accepted.
+
+### D-048 Disclosure: confirmatory formats seen by reviewers
+- **What happened:** on 2026-12-11 both reviewers printed the length distribution and a few
+  originals and mutants of ipv4 and ipv6 (reserved as unexamined in SPLIT_DESIGN step 9) while
+  profiling the data. No method was run on them.
+- **Consequence:** ipv4/ipv6 remain the confirmatory formats; the write-up states this exposure.
+- **Status:** recorded.
+
 ---
 
 ## C. Pending and planned decisions

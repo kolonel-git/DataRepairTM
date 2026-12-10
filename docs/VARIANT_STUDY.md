@@ -1,0 +1,144 @@
+# TM variant study: pre-registration
+
+Status: **pre-registered 2026-12-11, before any variant was trained.** The commit that adds
+this file is the time stamp. Anything changed after a result was seen is listed under
+"Deviations" at the end, with the reason. Directive: user, 2026-12-11 (D-046).
+
+## Question
+
+Can a Tsetlin Machine variant learn a format from corrupted rows well enough to beat counting
+models on (G1) masked exact-character prediction and (G2) exact repair? Four candidates from the
+literature survey (D-047):
+
+| Id | Variant | What is new relative to the Phase 2 TM |
+|---|---|---|
+| V1 | Coalesced TM (`TMCoalescedClassifier`), focused negative sampling | Shared clause pool, exact-character target, context features |
+| V2 | V1 + Helin et al. 2025 probability layer | Same trained V1 models; only the scores change (a layer, not a model) |
+| V3 | Convolutional coalesced TM (`patch_dim`) over the whole row | Sees the whole row as a 1-D sequence; clauses slide over windows |
+| V4 | Graph TM (`GraphTsetlinMachine`, CUDA, run in WSL) | Row as a chain graph; message passing between characters |
+
+## Data
+
+- **Formats.** Development: date, time, isbn (fixed width), url (variable width).
+  Confirmation: ipv4, ipv6, run once at the end with frozen configurations (see below).
+- **Corruption modes.**
+  - `db`: the artifact DB mutants (existing).
+  - `hard`: new generator, frozen in `variants/hardmode.py` and committed before any variant
+    result. Per original and level (single = 1, double = 2, triple = 3 operations), operations
+    drawn uniformly from: same-class substitution (digit to another digit, lower to lower, upper
+    to upper, other characters to another character of the format's clean alphabet), deletion,
+    insertion of a character from the format's clean alphabet, swap of two adjacent different
+    characters, truncation of the last character. Seeded by
+    `sha256("hard-v1|fmt|level|db-index")`. A mutant equal to its original is redrawn. No symbol
+    outside the clean alphabet is introduced, so the symbol probe is blind here. isbn digit
+    substitution is a negative control.
+- **Datasets.** Frozen 2-fold split (`split-v1`, D-036). Fold datasets via the existing
+  `make_fold_dataset` logic; hard mode uses the same originals, fold and corruption draw.
+  Primary grid: p = 0.3, seeds 1-3, levels single/double/triple, folds A and B, both modes:
+  4 formats x 3 levels x 3 seeds x 2 folds x 2 modes = 144 datasets.
+  Counting comparators additionally run at p = 0.1 and 0.5 (descriptive only).
+
+## Shared task and features (`variants/features.py`)
+
+- **Masked exact-character prediction.** Every character position of every row is one example.
+  The target is the exact character (classes: characters seen in the training rows, plus RARE).
+  The model never sees the target character.
+- **Context features (binary, one-hot):** character and class at offsets -2, -1, +1, +2 (with
+  BOS/EOS); position from start and from end (clamped at 40); field index, offset in field,
+  offset to field end, field length (fields split on non-alphanumeric characters, the masked
+  position counted as alphanumeric; clamped at 10). Class: digit, lower, upper, other.
+- **No self-vouching.** Inside each dataset, rows are split into 5 folds (grouped by row,
+  seeded). Every prediction and every repair of a row comes from a model that did not train on
+  that row. All rows, corrupted ones included, are training input; the methods never see the
+  ground truth.
+
+## Scorers
+
+Every scorer implements `fit(X, y)` and `log_proba(X)` on the same examples.
+
+- **Counting comparators (must be beaten):**
+  - `modal`: P(char | position from start), add-alpha smoothing. Equivalent to the Phase 2 TM.
+  - `wb_counter`: Witten-Bell interpolated back-off over a fixed ladder of the same features:
+    (start, end, l1, r1, l2, r2) -> (start, end, l1, r1) -> (field index, field offset, l1, r1)
+    -> (start, l1) -> (start) -> global.
+  - `logreg`: multinomial logistic regression on the same binary features.
+  - `shape_template` (repair only), unchanged.
+- **V1:** `TMCoalescedClassifier`, `focused_negative_sampling=True`, `weighted_clauses=True`,
+  on the shared features. Probability: softmax of class sums / (kappa * T).
+- **V2:** V1's class sums through Helin's score `p_c = (1 + clip(v_c, -T, T) / T) / 2`,
+  normalised over classes, floor 1e-6.
+- **V3:** `TMCoalescedClassifier` with `patch_dim = (w, 1)` on the row as a 1-D image of width
+  W (format's longest row + 4, right-padded). Channels per cell: character one-hot, class
+  one-hot, pad bit, is-target bit. The target cell's character and class channels are zero.
+  Probability as V1.
+- **V4:** `MultiClassGraphTsetlinMachine`. One graph per example: one node per character,
+  properties `C:<char>`, `K:<class>`, `S:<pos from start>`, `E:<pos from end>`, target node has
+  `MASK` and no character or class; edges `L` and `R` to neighbours. Probability as V1.
+
+## Grids (capped; TM seed 1 during selection, seeds 2-3 for the selected configuration)
+
+- `wb_counter`: none (parameter-free). `modal`: alpha in {0.1, 1}. `logreg`: C in {0.1, 1, 10}.
+- V1: clauses {500, 2000} x `max_included_literals` {2, 4, 8, 32}; T = clauses / 5, s = 5,
+  epochs 15.
+- V2: none beyond V1 (same models).
+- V3: clauses {500, 2000} x window w {3, 5}; `max_included_literals` 16, T = clauses / 5, s = 5,
+  epochs 15.
+- V4: clauses {500, 2000} x depth {1, 2}; hypervector 1024 bits / 2, message 256 bits / 2,
+  T = clauses / 5, s = 5, epochs 15.
+- Temperature kappa in {0.05, 0.1, 0.25, 0.5, 1} for every TM (post hoc on stored class sums).
+- **Compute rule.** A one-configuration pilot on one fold-A dataset is timed (time only). If a
+  variant's projected grid exceeds 8 wall-hours on 20 processes (GPU for V4), its grid is cut to
+  the first two clause/second-axis combinations listed. Any cut is reported.
+
+## Selection (cross-fitted, D-036; guard in `selection.py`)
+
+1. **Scorer configuration and kappa:** lowest pooled dev-fold log-loss of masked prediction on
+   the clean rows' characters, pooled over formats, modes and levels. One configuration per dev
+   fold; fold A's choice is scored on B and vice versa.
+2. **Abstention margin delta** (repair, all scorers alike): from {0, 0.5, 1, 2, 4, 8, 16} nats,
+   chosen by `selection.select` on the dev fold: maximise pooled `repair_exact`, damage <= 0.01,
+   ties to the larger delta.
+
+## Repair (shared, `variants/repair.py`)
+
+- **Row score:** sum over positions of `log p(char | context) - log q(char)`, where q is the
+  add-one unigram distribution of the training rows (a null model, so length changes are not
+  rewarded or penalised by themselves).
+- **Search:** greedy, up to 4 edits. At each step, candidates are single edits at the 3
+  lowest-scoring positions and at the row end: substitute with any alphabet character, delete,
+  insert any alphabet character before or after. The best-scoring candidate is taken; a step is
+  kept only if it raises the row score by more than delta; the search stops at the first step
+  that does not.
+- **Output:** the edited row (flagged, suspects = edited input positions) or the input row
+  unchanged.
+
+## Metrics and gates (both D-033 readings reported; the owner decides which governs)
+
+- **G0 (feasibility):** `wb_counter` vs `modal` dev+test log-loss per format and mode.
+  A format whose context gain has a 95% CI including 0 is labelled "counting-sufficient": no TM
+  superiority is possible there, and that is said before any TM result is shown.
+- **G1 (scorer):** per format and mode, mean per-character log-loss and top-1 on clean rows,
+  TM minus best counting comparator, paired bootstrap over originals (within format), 95% CI.
+  Superiority if the CI excludes 0 in the TM's favour. Also by character type (digit, letter,
+  delimiter).
+- **G2 (repair):** per level, pooled over formats and modes, and per mode: `repair_exact` TM
+  minus each comparator (`shape_template`, `wb_counter`, `logreg`, `modal` repair).
+  Non-inferiority: one-sided lower bound > -0.05. Superiority: lower bound > 0. Damage: <= 0.02
+  with upper bound <= 0.04, pooled per level (D-036). Also `row_accuracy`,
+  `valid_rate_corrupted`.
+- **V2 only:** expected calibration error (15 bins) and Brier score of masked prediction,
+  against V1's softmax; damage vs `repair_exact` curve over delta.
+- **Cost:** training and scoring wall time, model size (clauses x literals).
+- **Variance:** the selected configuration of each TM rerun with TM seeds 2 and 3 on the test
+  folds; spread reported.
+
+## Confirmation (ipv4, ipv6)
+
+After all development results are written, the per-fold selected configuration and delta of
+every scorer run once on ipv4 and ipv6 (p = 0.3, seeds 1-3, both modes). No change is made
+after seeing them. Disclosure: two reviewers looked at a few ipv4/ipv6 rows and the length
+distributions on 2026-12-11 (D-048); no method result on them exists.
+
+## Deviations
+
+(None yet.)
