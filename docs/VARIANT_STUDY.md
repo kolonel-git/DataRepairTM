@@ -196,5 +196,16 @@ Each entry was written before the affected result was seen.
      no further revision: G2 is reported as "repair stage failed for all methods" and G1
      (masked prediction) is the primary TM-versus-counting evidence.
    - Tuning used dev fold A only; the test table of the registered search had been seen.
+   - **Gate outcome: FAILED** (dev fold A, db, single, fixed-width, seeds 1-3). At the
+     selected (tau 12, lambda 8) `logreg` reached `repair_exact` 0.030 and damage 0.013;
+     `shape_template` 0.548 and 0.013. No (tau, lambda) met damage <= 0.01 (best feasible-looking
+     trade-off: tau 6, `repair_exact` 0.23 at damage 0.022). The residual 0.013 damage comes from
+     clean rows whose character is unseen in the training folds (isbn `X`), which every scorer
+     assigns the probability floor. As declared, there is no further revision.
+   - **Consequence:** G2 is reported as "repair stage failed for all methods". G1 (masked
+     prediction) is the primary TM-versus-counting evidence. The revised search is still run,
+     unchanged, for every scorer (counters, V1, V2, V3, and V4 within its cut), and reported as
+     descriptive only: it shows whether a better scorer yields better repair under one fixed
+     search, not whether any method repairs well.
 4. **V4 seeding.** The Graph TM has no seed argument; the hypervector draw is seeded with NumPy,
    the GPU random numbers are not. V4 runs are not bit-reproducible.
