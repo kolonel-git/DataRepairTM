@@ -178,7 +178,7 @@ def g2(paths):
     for (s, h), ts in sorted(by.items()):
         d = g2_select_delta(ts)
         test[(s, h)] = g2_test(ts, d)
-        print(f"| {s} | {h} | {d['A']:g} | {d['B']:g} |")
+        print(f"| {s} | {h} | {d['A']} | {d['B']} |")
 
     print("\n## Repair on cross-fitted test folds (pooled over formats, modes, levels)\n")
     print("| scorer | head | repair_exact | damage | detect_f1 | row_accuracy |")

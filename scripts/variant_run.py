@@ -20,6 +20,7 @@ from pathlib import Path
 import numpy as np
 
 from datarepair.data import LEVELS
+from datarepair.variants import repair2
 from datarepair.variants.datasets import MODES, make_dataset
 from datarepair.variants.features import char_class
 from datarepair.variants.repair import search, unigram_logq
@@ -50,8 +51,9 @@ def dataset_specs(formats, rates, seeds, modes=MODES, levels=LEVELS, folds=("A",
 
 
 def task_key(t: dict) -> str:
-    return "|".join(str(t[k]) for k in ("stage", "scorer", "config", "head", "mode", "fmt",
-                                        "level", "rate", "seed", "fold"))
+    key = "|".join(str(t[k]) for k in ("stage", "scorer", "config", "head", "mode", "fmt",
+                                       "level", "rate", "seed", "fold"))
+    return key + ("|v2" if t.get("repair") == "v2" else "")
 
 
 def _build(t: dict):
@@ -120,7 +122,8 @@ def run_g2(t: dict) -> dict:
         from datarepair.baselines import shape_template
 
         out = shape_template(rows).repaired
-        recs = [{"id": i, "original": c, "input": r, "path": [[o, 1e9]] if o != r else []}
+        big = [1e9, 1e9] if t.get("repair") == "v2" else [1e9]
+        recs = [{"id": i, "original": c, "input": r, "path": [[o, *big]] if o != r else []}
                 for i, c, r, o in zip(ds.ids, ds.clean, rows, out)]
         return {**t, "rows": recs, "seconds": time.perf_counter() - t0}
     fold = inner_folds(len(rows))
@@ -131,7 +134,10 @@ def run_g2(t: dict) -> dict:
         test = [i for i in range(len(rows)) if fold[i] == k]
         sc = cls(alphabet, **t["params"]).fit(train)
         h = heads(cls.kind, getattr(sc, "T", None))[t["head"]]
-        paths = search([rows[i] for i in test], sc, h, unigram_logq(train, alphabet))
+        if t.get("repair") == "v2":
+            paths = repair2.search([rows[i] for i in test], sc, h)
+        else:
+            paths = search([rows[i] for i in test], sc, h, unigram_logq(train, alphabet))
         for i, p in zip(test, paths):
             recs.append({"id": ds.ids[i], "original": ds.clean[i], "input": rows[i],
                          "path": p})
@@ -154,6 +160,8 @@ def main() -> None:
     ap.add_argument("--modes", nargs="+", default=list(MODES))
     ap.add_argument("--folds", nargs="+", default=["A", "B"])
     ap.add_argument("--tm-seed", type=int, default=None, help="override the TM seed")
+    ap.add_argument("--repair", choices=("v1", "v2"), default="v1",
+                    help="g2 search: v1 registered, v2 revised (VARIANT_STUDY deviation 7)")
     ap.add_argument("--limit", type=int, default=None, help="pilot: first N tasks only")
     ap.add_argument("--procs", type=int, default=20)
     ap.add_argument("--out", type=Path, required=True)
@@ -175,14 +183,15 @@ def main() -> None:
         for triple in args.configs:
             s, c, h = triple.split("=")
             if s == "shape_template":
-                tasks += [dict(stage="g2", scorer=s, config=c, params={}, head=h, **d)
-                          for d in specs]
+                tasks += [dict(stage="g2", scorer=s, config=c, params={}, head=h,
+                               repair=args.repair, **d) for d in specs]
                 continue
             p = next(dict(q) for q in GRIDS[s] if config_name(q) == c)
             if args.tm_seed is not None and "seed" in p:
                 p["seed"] = args.tm_seed
                 c = config_name(p)
-            tasks += [dict(stage="g2", scorer=s, config=c, params=p, head=h, **d) for d in specs]
+            tasks += [dict(stage="g2", scorer=s, config=c, params=p, head=h, repair=args.repair, **d)
+                      for d in specs]
     if args.limit:
         tasks = tasks[: args.limit]
 

@@ -35,3 +35,16 @@ def test_search_repairs_a_clear_substitution_and_delta_abstains():
 def test_candidates_include_end_insertion_and_exclude_input():
     cs = candidates("12:3", np.array([0.0, 0.0, 0.0, -5.0]), list("0123:"))
     assert "12:30" in cs and "12:3" not in cs
+
+
+def test_revised_search_fixes_an_injected_symbol_and_leaves_clean_rows():
+    from datarepair.variants import repair2
+
+    clean = [f"20{a}{b}-1{b}-{a}{b}" for a in "0123456789" for b in "0123"]
+    alphabet = sorted(set("".join(clean)) | {"$"})
+    sc = WittenBell(alphabet).fit(clean)
+    bad = "2013-1$-13"
+    paths = repair2.search([bad, clean[5]], sc, heads("logp")["logp"])
+    fixed = repair2.apply_params(bad, paths[0], 4.0, 0.0)
+    assert "$" not in fixed and len(fixed) == len(bad)
+    assert repair2.apply_params(clean[5], paths[1], 4.0, 0.0) == clean[5]

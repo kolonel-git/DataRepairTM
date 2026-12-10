@@ -13,6 +13,7 @@ from pathlib import Path
 from ..data import Dataset
 from ..metrics import pooled_scores, row_outcomes
 from ..selection import select
+from . import repair2
 from .repair import DELTAS, apply_delta
 
 FOLDS = ("A", "B")
@@ -126,28 +127,45 @@ def _dataset(t: dict) -> Dataset:
     return make_dataset(t["mode"], t["fmt"], t["level"], t["rate"], t["seed"], t["fold"])
 
 
-def g2_outcomes(tasks: Sequence[dict], delta: float) -> list[dict]:
-    """Per-row outcome records (metrics.row_outcomes) at abstention margin delta."""
+def _apply(t: dict, row: str, path, param) -> str:
+    if t.get("repair") == "v2":
+        return repair2.apply_params(row, path, *param)
+    return apply_delta(row, path, param)
+
+
+def param_grid(tasks: Sequence[dict]) -> dict[str, object]:
+    """Abstention parameters by name, with a size for selection ties (larger = preferred)."""
+    if tasks and tasks[0].get("repair") == "v2":
+        return {f"t{t:g}_l{lam:g}": (t, lam) for t, lam in repair2.param_grid()}
+    return {f"d{d:g}": d for d in DELTAS}
+
+
+def _tie_size(param) -> float:
+    return -(param[0] * 1000 + param[1]) if isinstance(param, tuple) else -param
+
+
+def g2_outcomes(tasks: Sequence[dict], param) -> list[dict]:
+    """Per-row outcome records (metrics.row_outcomes) at an abstention parameter."""
     out = []
     for t in tasks:
         ds = _dataset(t)
         by_id = {r["id"]: r for r in t["rows"]}
-        rep = [apply_delta(row, by_id[i]["path"], delta) for row, i in zip(ds.rows, ds.ids)]
+        rep = [_apply(t, row, by_id[i]["path"], param) for row, i in zip(ds.rows, ds.ids)]
         for r in row_outcomes(ds, rep):
             out.append({**r, "mode": t["mode"], "method": t["scorer"]})
     return out
 
 
-def g2_select_delta(tasks: Sequence[dict]) -> dict[str, float]:
-    """Per dev fold: delta by `selection.select` (max repair_exact, damage <= 0.01), ties to
-    the larger delta."""
+def g2_select_delta(tasks: Sequence[dict]) -> dict[str, object]:
+    """Per dev fold: abstention parameter by `selection.select` (max repair_exact, damage <=
+    0.01), ties to the more conservative parameter."""
+    grid = param_grid(tasks)
     out = {}
     for f in FOLDS:
         dev = [t for t in tasks if t["fold"] == f]
-        recs = {f"d{d:g}": g2_outcomes(dev, d) for d in DELTAS}
-        sizes = {f"d{d:g}": -d for d in DELTAS}
-        best, _ = select(recs, sizes, f)
-        out[f] = float(best[1:])
+        recs = {n: g2_outcomes(dev, p) for n, p in grid.items()}
+        best, _ = select(recs, {n: _tie_size(p) for n, p in grid.items()}, f)
+        out[f] = grid[best]
     return out
 
 

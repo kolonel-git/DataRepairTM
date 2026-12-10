@@ -166,5 +166,35 @@ Each entry was written before the affected result was seen.
 6. **Graph TM launch grid.** The library's default CUDA grid (832 x 128 threads) exceeds the
    random-number states pycuda allocates on this 24-SM GPU and crashes with an illegal memory
    access; the grid is sized to the allocated states (192 x 128).
+7. **Registered repair stage failed; one revision** (2026-12-11, after the counting
+   comparators' repair results, before any TM repair result and before any TM masked-prediction
+   result was opened). Under the registered search no abstention margin met damage <= 0.01 for
+   any comparator: the fallback picked the largest margin (16 nats) on both folds for every
+   scorer, and test `repair_exact` was 0.000-0.018 (`shape_template` 0.145). That
+   cross-fitted counter table has been seen; it is reported as the registered G2 result
+   (`results/variants/g2_counters.jsonl`). Diagnosis on dev fold A only (db, single,
+   fixed-width, `logreg` and `wb_counter`): the original is among the first-step candidates for
+   72-83% of corrupted rows but ranks median 13-22 (top-1 for 8-14%); on clean rows the best
+   edit already gains a median 4.4-8.9 nats, about 40% of it from neighbour positions whose
+   context the edit changes. The row-sum objective double-counts and rewards making clean rows
+   more typical.
+   - **Registered search for TMs:** not run for any TM (shown uninformative for all methods).
+   - **Revision (`variants/repair2.py`, records tagged `repair: v2`), applied to every scorer:**
+     locate, then repair. One masked pass gives each position's surprisal
+     `-log p(char | context)`. The most surprising position is edited first; the candidate
+     operations there are substitution by any character, deletion, and insertion of any
+     character before it, each scored by one local term only: the masked log-probability at
+     that position in the edited row, minus the observed character's term before the edit.
+     A step is recorded with its position's surprisal and gain, then the row is rescored; at most
+     4 steps. The output for a surprisal threshold tau in {2, 3, 4, 6, 8, 12} and an edit cost
+     lambda in {0, 1, 2, 4, 8} follows the path while the step's surprisal > tau and gain >
+     lambda. (tau, lambda) is chosen per dev fold by `selection.select` (max `repair_exact`,
+     damage <= 0.01, ties to the larger tau then lambda).
+   - **Sanity gate, declared now:** on dev fold A (db, single, date/time/isbn, seeds 1-3),
+     `logreg` with the revised search, at the (tau, lambda) chosen on fold A, must reach at
+     least half of `shape_template`'s `repair_exact` with damage <= 0.01. If it fails, there is
+     no further revision: G2 is reported as "repair stage failed for all methods" and G1
+     (masked prediction) is the primary TM-versus-counting evidence.
+   - Tuning used dev fold A only; the test table of the registered search had been seen.
 4. **V4 seeding.** The Graph TM has no seed argument; the hypervector draw is seeded with NumPy,
    the GPU random numbers are not. V4 runs are not bit-reproducible.
