@@ -20,12 +20,19 @@ FOLDS = ("A", "B")
 OTHER = {"A": "B", "B": "A"}
 
 
+TASK_FIELDS = ("stage", "scorer", "config", "head", "mode", "fmt", "level", "rate", "seed",
+               "fold", "repair")
+
+
 def load(paths: Iterable[Path]) -> list[dict]:
-    out = []
+    """Task records; a task written twice (an overlapping restart) is kept once."""
+    out: dict[tuple, dict] = {}
     for p in paths:
         with Path(p).open(encoding="utf-8") as fh:
-            out.extend(json.loads(line) for line in fh)
-    return out
+            for line in fh:
+                t = json.loads(line)
+                out.setdefault(tuple(str(t.get(k)) for k in TASK_FIELDS), t)
+    return list(out.values())
 
 
 # ------------------------------------------------------------------ G1 selection
