@@ -249,5 +249,67 @@ def g2(paths):
                   f"{d['upper_clopper_pearson']:.3f} | {d['passes']} |")
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and sys.argv[1] in ("g1", "g2"):
     {"g1": g1, "g2": g2}[sys.argv[1]]([Path(p) for p in sys.argv[2:]])
+
+
+def confirm(paths):
+    """Confirmation on ipv4/ipv6: configurations and abstention parameters frozen on the
+    development formats' dev folds, scored once on the confirmation datasets."""
+    from datarepair.variants.analysis import OTHER, g2_outcomes
+
+    dev = split_heads(load([p for p in paths if "confirm" not in p.name]))
+    conf = split_heads(load([p for p in paths if "confirm" in p.name]))
+    g1d = [t for t in dev if t["stage"] == "g1"]
+    g1c = [t for t in conf if t["stage"] == "g1"]
+    scorers = sorted({t["scorer"] for t in g1c}, key=lambda s: (s not in COUNTERS, s))
+    print("## Confirmation: masked prediction (ipv4, ipv6; frozen configurations)\n")
+    print("| scorer | " + " | ".join(f"{f} {m}" for f in ("ipv4", "ipv6") for m in MODES)
+          + " | pooled log-loss |")
+    print("|---|" + "---|" * 5)
+    recs = {}
+    for s in scorers:
+        recs[s] = g1_records(g1c, s, g1_select(g1d, s))
+        ll = cluster(recs[s])
+        t1 = cluster(recs[s], "top1")
+        cells = []
+        for f in ("ipv4", "ipv6"):
+            for m in MODES:
+                a = [v for k, v in ll.items() if k[:2] == (f, m)]
+                b = [v for k, v in t1.items() if k[:2] == (f, m)]
+                cells.append(f"{sum(a) / len(a):.3f} / {sum(b) / len(b):.3f}" if a else "-")
+        cells.append(f"{sum(ll.values()) / len(ll):.3f}")
+        print(f"| {s} | " + " | ".join(cells) + " |")
+    print("\n### TM minus logistic regression (log-loss; negative = TM better)\n")
+    print("| TM | ipv4 | ipv6 | pooled |\n|---|---|---|---|")
+    for s in scorers:
+        if s in COUNTERS:
+            continue
+        rc = same_datasets(recs["logreg"], recs[s])
+        cells = []
+        for f in ("ipv4", "ipv6"):
+            def keep(r, f=f):
+                return r["fmt"] == f
+            cells.append(fmt_ci(*paired(cluster(recs[s], keep=keep), cluster(rc, keep=keep))[:3]))
+        cells.append(fmt_ci(*paired(cluster(recs[s]), cluster(rc))[:3]))
+        print(f"| {s} | " + " | ".join(cells) + " |")
+
+    g2d = [t for t in dev if t["stage"] == "g2" and t.get("repair") == "v2"]
+    g2c = [t for t in conf if t["stage"] == "g2" and t.get("repair") == "v2"]
+    print("\n## Confirmation: repair, revised search (descriptive; failed sanity gate)\n")
+    print("| scorer | head | repair_exact | damage | detect_f1 | row_accuracy |")
+    print("|---|---|---|---|---|---|")
+    keys = sorted({(t["scorer"], t["head"]) for t in g2c})
+    for s, h in keys:
+        d = g2_select_delta([t for t in g2d if t["scorer"] == s and t["head"] == h])
+        out = []
+        for f in FOLDS:
+            out += g2_outcomes([t for t in g2c if t["scorer"] == s and t["head"] == h
+                                and t["fold"] == f], d[OTHER[f]])
+        sm = summary(out)
+        print(f"| {s} | {h} | {sm['repair_exact']:.3f} | {sm['damage_rate']:.3f} | "
+              f"{sm['detect_f1']:.3f} | {sm['row_accuracy']:.3f} |")
+
+
+if __name__ == "__main__" and sys.argv[1] == "confirm":
+    confirm([Path(p) for p in sys.argv[2:]])
