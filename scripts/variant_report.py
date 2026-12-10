@@ -132,6 +132,22 @@ def g1(paths):
             cells.append(fmt_ci(*paired(cluster(recs[s], num), cluster(rs, num))[:3]))
             print(f"| {s} | " + " | ".join(cells) + " |")
 
+    print("\n### Each TM against each counting comparator (per format, both modes pooled)\n")
+    print("Log-loss difference, TM minus comparator; negative = TM better.\n")
+    print("| TM | comparator | " + " | ".join(fmts) + " | pooled |")
+    print("|---|---|" + "---|" * (len(fmts) + 1))
+    for s in tms:
+        for c in COUNTERS:
+            rc = same_datasets(recs[c], recs[s])
+            cells = []
+            for f in fmts:
+                def keep(r, f=f):
+                    return r["fmt"] == f
+                cells.append(fmt_ci(*paired(cluster(recs[s], keep=keep),
+                                            cluster(rc, keep=keep))[:3]))
+            cells.append(fmt_ci(*paired(cluster(recs[s]), cluster(rc))[:3]))
+            print(f"| {s} | {c} | " + " | ".join(cells) + " |")
+
     print("\n### By character type, pooled over formats and modes (log-loss difference)\n")
     print("| TM | digit | letter | other |\n|---|---|---|---|")
     for s in tms:
