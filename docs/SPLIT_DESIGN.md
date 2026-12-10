@@ -1,6 +1,7 @@
-# Held-out split design (proposal, not implemented)
+# Held-out split design
 
-Status: **proposed 2026-12-10, awaiting user approval.** Produced by a read-only design review
+Status: **approved by the user 2026-12-10 (D-036), including per-level pooling of the damage
+bound.** Produced by a read-only design review
 (DECISIONS P-6, D-035) and checked by the implementing session where marked *(verified)*. Nothing
 here is implemented yet.
 

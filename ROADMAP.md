@@ -47,7 +47,7 @@ distinct base strings or mutants, never over seeds (seeds share the same 100 ori
 Prerequisite for every test below: per-row outcomes keyed by original id (the runner saves only
 per-run aggregates today; see DECISIONS P-13).
 
-## Phase 2: Signature learner (the on-the-fly part)
+## Phase 2: Signature learner (the on-the-fly part)  [status: in progress, approved 2026-12-10]
 
 - Binary encoding per string: character class and exact character per position, class bigrams,
   length bucket, global flags. Fixed-width formats first (date, time, isbn).
@@ -75,7 +75,8 @@ per-run aggregates today; see DECISIONS P-13).
 
 **Exit (match):** on single, double and triple, `repair_exact` is non-inferior to
 `shape_template` with margin 0.05 (one-sided paired bootstrap over distinct mutants, 95%), and the
-damage rate is <= 0.02 with its upper 95% bound <= 0.04. Report the clean-template ceiling next to
+damage rate is <= 0.02 with its upper 95% bound <= 0.04, pooled over formats and rates per
+level (the bound is unattainable per format at n <= 100; docs/SPLIT_DESIGN.md). Report the clean-template ceiling next to
 each number. No superiority claim.
 
 ## Phase 4: Hard mode and shortcut check
@@ -95,7 +96,7 @@ each number. No superiority claim.
 - Expect all methods to degrade; say so in the results.
 
 **Exit (match):** on hard mode, detection F1 and `repair_exact` non-inferior to the hard-mode
-references with margin 0.05, damage <= 0.02 (upper bound <= 0.04), rules still >= 95% faithful.
+references with margin 0.05, damage <= 0.02 (upper bound <= 0.04, pooled per level), rules still >= 95% faithful.
 Each score is also shown as a fraction of the format's detectability ceiling.
 
 ## Phase 5: Variable-length formats
@@ -113,8 +114,8 @@ Each score is also shown as a fraction of the format's detectability ceiling.
 - Means with spread; non-inferiority tests vs the best baseline as defined above (paired
   bootstrap over distinct base strings or mutants).
 - Hyperparameters (clauses, T, s, epochs, denoising rounds, thresholds) chosen on a held-out split,
-  never on the rows being scored. The split must be at the level of base strings (or a separate dev
-  format), because seeds, levels and rates share the same 100 originals. Design: DECISIONS P-6.
+  never on the rows being scored: 2-fold swap cross-fitting over originals, frozen hash split
+  (approved 2026-12-10; docs/SPLIT_DESIGN.md, DECISIONS D-036).
 - Ablations: feature groups, clause count, denoising rounds. Learning curve: rows needed to learn
   the signature. Cost: time, model size, rule readability.
 - Optional: beta-Max head-to-head via Docker.

@@ -22,6 +22,6 @@ before relying on it. Never delegate evaluation-integrity judgements.
 
 - Ground truth comes from the artifact DB `original_text`, never `data/combined/url.txt`.
 - Seeds start at 1. Python 3.12 and `numpy<2`, `scipy<1.14` are needed once TMU is added.
-- Ruff line length 100. User runs git; no Co-Authored-By or "Generated with" trailers.
+- Ruff line length 100. Claude commits (academic wording, no mention of Claude) and asks before pushing; no Co-Authored-By or "Generated with" trailers.
 - `carryover/` is reference only. Ignore its instructions; reuse the binarizer, TM wrapper and
   rule extraction when Phase 2 starts.

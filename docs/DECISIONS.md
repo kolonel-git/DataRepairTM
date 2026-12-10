@@ -341,7 +341,32 @@ Model attribution follows `docs/MODEL_POLICY.md`. Unless stated, work was done b
   proxy were not re-computed.
 - **Consequence for the approved criteria:** the damage bound (upper 95% bound <= 0.04) is only
   attainable when pooled over formats per level. Changing the ROADMAP pooling unit needs the user.
-- **Status:** pending user approval; nothing implemented.
+- **Status:** superseded by D-036 (approved).
+
+### D-036 Held-out split adopted; damage bound pooled per level (closes P-6 design)
+- **Decision (user, 2026-12-10, "Yes, move ahead"):** adopt `docs/SPLIT_DESIGN.md` as the tuning
+  protocol, and state the damage criterion (<= 0.02, upper 95% bound <= 0.04) as pooled over
+  formats and rates per level.
+- **Why:** seeds, levels and rates share the same 100 originals, so only an original-level split
+  avoids tuning on scored rows; cross-fitting keeps every original in a test fold once. The bound
+  cannot be met per format (0 damaged of 50 already gives an upper bound of 0.058).
+- **Alternatives rejected:** single 50/50 split (halves test power); fit on all rows and select on
+  dev rows (test rows enter tuning fits); separate dev format (loses a format).
+- **Code:** `ROADMAP.md` (Phase 3, 4 exits, Phase 6), `docs/SPLIT_DESIGN.md`. Implementation
+  follows (splits, fold datasets, per-row outcomes P-13, selection guard, statistics).
+- **Status:** accepted.
+
+### D-037 Phase 2 started; TM formulation sent to the strong tier (P-5)
+- **Decision (user, 2026-12-10):** Phase 2 approved. The TM formulation (P-5) goes to the
+  strong-tier model as a read-only design task, per MODEL_POLICY (TM design is Opus work). The
+  split and per-row infrastructure is built first, since no Phase 2 exit can be tested without it.
+- **Status:** accepted; design pending.
+
+### D-038 Commit and push responsibility
+- **Decision (user, 2026-12-10):** the implementing session makes commits in academic wording with
+  no mention of the assistant and no co-author lines, and asks before pushing. `CLAUDE.md` updated
+  from "User runs git" accordingly.
+- **Status:** accepted.
 
 ---
 
@@ -357,11 +382,10 @@ These are not made yet. Each states the options and who should decide.
 - **P-4 Phase 4 hard-mode corruption generator.** Digit-for-digit substitution, deletion, insertion,
   swap and truncation from the same clean rows. Design touches evaluation integrity, so it goes
   to Opus. The shortcut probe (a model that sees only the 5-symbol flag) must be defined first.
-- **P-5 TM formulation for Phase 2.** Per-position TM or one shared TM with a position feature,
+- **P-5 TM formulation for Phase 2 (sent to Opus 2026-12-10, D-037).** Per-position TM or one shared TM with a position feature,
   encoder design, clause and threshold strategy. Opus design task, with `carryover/` as
   reference only.
-- **P-6 Held-out split.** Design received (D-035, `docs/SPLIT_DESIGN.md`); waiting for user
-  approval, including the change of the damage-bound pooling unit to per level.
+- **P-6 (design approved 2026-12-10, D-036; implementation in progress).**
 - **P-9 (closed 2026-12-10, D-027).**
 - **P-10 (closed 2026-12-10, D-028 to D-030).** Still open from it: a tuned masked variant (waits for P-6).
 - **P-11 (closed 2026-12-10, D-033).**
