@@ -1,6 +1,6 @@
 # Phase 2 Tsetlin Machine design (proposal)
 
-Status: **received 2026-12-10, awaiting user approval (D-040).** Produced by a read-only design
+Status: **approved by the user 2026-12-10 with the three recommended decisions (D-041).** Produced by a read-only design
 review (DECISIONS P-5). *(V)* = verified by the reviewer with prototype runs; *(checked)* = re-checked
 by the implementing session; *(U)* = unverified. Prototype numbers come from a scratch split
 (numpy RNG, one fold, seed 1) and are not dev-fold selection; they must not be used to choose
@@ -74,7 +74,10 @@ NumPy class sums equal TMU's). 3. `tm_detect.py` (flags, out-of-fold rounds, dro
 selection. 6. Report table: TM, `shape_template`, both probes, probe agreement, clean-row flag
 rate, rule statistics, out-of-fold agreement.
 
-## Decisions needed
+## Decisions (approved 2026-12-10, D-041)
+Approved as recommended: (1) accept and disclose the isbn failure; (2) faithfulness requires both
+row agreement >= 0.95 and reproduction >= 0.95 on R_k; (3) Phase 2 damage gate replaced by a
+reported clean-row false-alarm rate. Options as presented:
 1. isbn: accept a likely, disclosed Phase 2 failure, or first explore a minority-class acceptance
    rule (per-class thresholds from the TM's own class sums; risk: injected symbols earn low
    thresholds too).

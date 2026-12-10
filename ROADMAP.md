@@ -57,12 +57,19 @@ per-run aggregates today; see DECISIONS P-13).
   refit, 2-3 rounds.
 - Dump clauses as readable rules.
 
-**Exit (match, on DB corruption, date / time / isbn, every p):**
-- Detection F1 >= 0.95 and damage rate <= 0.02. This is a sanity gate only: the
-  `probe_symbol_or_length` and `probe_position_support` probes pass it too, so passing it is not
-  evidence of format learning, and the results must say so.
-- Readable rules: the extracted clause rules alone reproduce >= 95% of the TM's row flags. Report
-  the number of rules and the literals per rule.
+**Exit (match, on DB corruption, date / time / isbn, every p; amended 2026-12-10, D-041):**
+- Detection F1 >= 0.95. This is a sanity gate only: the `probe_symbol_or_length` and
+  `probe_position_support` probes pass it too, so passing it is not evidence of format learning,
+  and the results must say so. Report row agreement with both probes on every dataset.
+- No damage gate in Phase 2: a detection-only method returns rows unchanged, so damage is 0 by
+  construction. Report the clean-row false-alarm rate as a preview of Phase 3 damage.
+- Readable rules: the top-k clauses per class (smallest k in {1, 2, 4, 8, 16} that passes) must
+  agree with the full TM's row flag on >= 95% of rows AND reproduce >= 95% of its flagged rows.
+  Report k, the number of rules and the literals per rule.
+- Known expected failure (disclosed in advance): valid isbn rows ending in `X` are flagged, so
+  isbn at p = 0.1 is expected to miss the F1 gate. One configuration stays shared across formats;
+  no isbn-specific fix in Phase 2. A position-consistency fix may be tested in the optimisation
+  stage, declared in advance.
 - Report the TM next to `shape_template` and both probes. No "beats" wording.
 
 ## Phase 3: Locate and repair

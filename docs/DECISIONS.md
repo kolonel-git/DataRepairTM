@@ -405,7 +405,22 @@ Model attribution follows `docs/MODEL_POLICY.md`. Unless stated, work was done b
 - **Integrity note:** the prototype looked at outcomes on scratch-split data before selection.
   All date, time and isbn data was already examined in Phase 1 (SPLIT_DESIGN disclosures); this
   adds the `X` false-flag finding as a known prior, disclosed in the write-up.
-- **Status:** pending user approval of three decisions (TM_DESIGN.md, last section).
+- **Status:** superseded by D-041 (approved).
+
+### D-041 Phase 2 design approved with three amendments to the exit
+- **Decision (user, 2026-12-10, "approve all three as recommended"):**
+  1. isbn: accept the expected failure at p = 0.1 (valid `X` check digits flagged) and disclose it;
+     keep one shared configuration; a position-consistency fix may only be tested later, declared
+     in advance (designing it now would be tuning to an observed failure).
+  2. Faithfulness: the top-k clause set must reach row agreement >= 0.95 AND reproduction >= 0.95.
+     Agreement alone was the reviewer's proposal; reproduction was added by the implementing
+     session because agreement is dominated by clean rows (5 flagged of 50, 3 caught: agreement
+     0.96, reproduction 0.60).
+  3. Phase 2 damage gate removed (vacuous for detection only); clean-row false-alarm rate
+     reported instead. Not a gate, since detection F1 already penalises false alarms.
+- **Also approved:** implementation of TM_DESIGN steps 1-4 (encoder, model wrapper, detector, rule
+  extraction); the full 48-configuration grid needs separate approval.
+- **Code:** `ROADMAP.md` Phase 2 exit, `docs/TM_DESIGN.md`. **Status:** accepted.
 
 ---
 
@@ -421,7 +436,7 @@ These are not made yet. Each states the options and who should decide.
 - **P-4 Phase 4 hard-mode corruption generator.** Digit-for-digit substitution, deletion, insertion,
   swap and truncation from the same clean rows. Design touches evaluation integrity, so it goes
   to Opus. The shortcut probe (a model that sees only the 5-symbol flag) must be defined first.
-- **P-5 TM formulation for Phase 2 (design received 2026-12-10, D-040; awaiting approval).** Per-position TM or one shared TM with a position feature,
+- **P-5 (closed 2026-12-10, D-040, D-041).** Per-position TM or one shared TM with a position feature,
   encoder design, clause and threshold strategy. Opus design task, with `carryover/` as
   reference only.
 - **P-6 (closed 2026-12-10, D-036, D-039).**
