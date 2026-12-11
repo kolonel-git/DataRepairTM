@@ -29,7 +29,8 @@ architectures in general.
    threshold from 6 to 12 nats, and reaches 0.684 on ipv4/ipv6 *(measured)*.
 4. **V3 (convolutional TM) is not competitive at the registered budget.** +0.583 nats vs
    logreg, top-1 -0.085; url top-1 0.59 against 0.97 for V1 *(measured)*.
-5. **V4 (Graph TM) did not learn at the registered budget and scope.** Top-1 0.09-0.18 (the
+5. **V4 (Graph TM): failed.** It did not learn at the registered budget and scope, and its
+   confirmation run was abandoned (WSL restarts; owner instruction, deviation 11). Top-1 0.09-0.18 (the
    position-only counter reaches 0.30-0.57); +1.33 nats vs logreg *(measured, seed-1 datasets)*.
    The encoding works: at 60 epochs its training top-1 on one dataset rises from 0.33 to
    0.52-0.54 and delimiters from 0% to 96-100% *(measured, in-sample, exploratory)*. It is also
@@ -194,7 +195,9 @@ beat logreg on ipv6 and lost on ipv4. Neither result establishes that a TM beats
 on variable-length formats; together they motivate a fresh pre-registered test of a
 longer-trained V1 on such formats.
 
-## V4: Graph TM (reduced scope, GPU)
+## V4: Graph TM (reduced scope, GPU) — recorded as failed
+
+- Confirmation on ipv4/ipv6: abandoned at 15 of 24 datasets; not analysed (deviation 11).
 
 - Masked prediction: see G1 (top-1 0.09-0.18; +1.33 nats vs logreg) *(measured)*.
 - Repair (revised search, seed-1 datasets, all four development formats): `repair_exact` 0.000,

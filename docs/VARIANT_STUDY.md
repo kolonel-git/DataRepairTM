@@ -220,5 +220,9 @@ Each entry was written before the affected result was seen.
     the GPU saturated, V4 confirmation runs at about 3 datasets per 10 minutes; its repair stage
     would add 2-3 hours for a variant whose development `repair_exact` was 0.000. V4's ipv4/ipv6
     repair is not run.
+11. **V4 confirmation abandoned** (owner instruction, 2026-12-11: "if it takes too long or
+    fails, just report the model as a failure and move ahead"). The WSL virtual machine
+    restarted repeatedly during the run; it stopped at 15 of 24 datasets. The partial output is
+    not analysed. V4 is recorded as failed.
 4. **V4 seeding.** The Graph TM has no seed argument; the hypervector draw is seeded with NumPy,
    the GPU random numbers are not. V4 runs are not bit-reproducible.
