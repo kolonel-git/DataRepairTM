@@ -530,9 +530,11 @@ Model attribution follows `docs/MODEL_POLICY.md`. Unless stated, work was done b
 - **What happened:** the four variants of `docs/VARIANT_STUDY.md` were run (V4 at reduced
   scope); results in `docs/VARIANT_RESULTS.md`. Deviations 1-9 are logged in the study file,
   each before the result it affects (9 is post hoc and exploratory).
-- **Verified:** no variant beats the best counting-style comparator (logistic regression on
-  the same features) on masked prediction on the development formats; V1 ties it on the
-  confirmation formats (better on ipv6, worse on ipv4). The registered repair stage failed for
+- **Verified:** V1 (coalesced TM) beats the counters the goals name (position-only counter,
+  mainly on url; Witten-Bell back-off counter, everywhere) but loses to logistic regression on
+  the same features, the registered comparator, so the G1 gate fails; V1 ties logistic
+  regression on the confirmation formats (better on ipv6, worse on ipv4). V2, V3 and V4 are not
+  competitive at the registered budget and scope. The registered repair stage failed for
   every method; its one revision failed its declared sanity gate, so repair results are
   descriptive. V4 did not learn at the registered 15 epochs.
 - **Not yet decided (owner):** whether the goal is kept as stated (TM must beat counting) given

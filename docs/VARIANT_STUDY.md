@@ -199,9 +199,9 @@ Each entry was written before the affected result was seen.
    - **Gate outcome: FAILED** (dev fold A, db, single, fixed-width, seeds 1-3). At the
      selected (tau 12, lambda 8) `logreg` reached `repair_exact` 0.030 and damage 0.013;
      `shape_template` 0.548 and 0.013. No (tau, lambda) met damage <= 0.01 (best feasible-looking
-     trade-off: tau 6, `repair_exact` 0.23 at damage 0.022). The residual 0.013 damage comes from
-     clean rows whose character is unseen in the training folds (isbn `X`), which every scorer
-     assigns the probability floor. As declared, there is no further revision.
+     trade-off: tau 6, `repair_exact` 0.23 at damage 0.022). The residual 0.013 damage is 4 clean
+     rows, all valid isbn rows ending in `X` (verified afterwards, for both `logreg` and
+     `shape_template`): `X` is rare or absent in the training rows of a 50-row fold. As declared, there is no further revision.
    - **Consequence:** G2 is reported as "repair stage failed for all methods". G1 (masked
      prediction) is the primary TM-versus-counting evidence. The revised search is still run,
      unchanged, for every scorer (counters, V1, V2, V3, and V4 within its cut), and reported as

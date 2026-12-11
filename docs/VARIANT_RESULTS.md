@@ -8,29 +8,45 @@ Every number below comes from those tables. Labels: *(measured)* = read from a t
 
 ## Headline
 
-1. **No variant beats counting-style comparators on masked prediction.** The best TM (V1,
-   coalesced) is worse than logistic regression on the same features: pooled log-loss
-   +0.083 nats [+0.068, +0.096], top-1 -0.003 [-0.007, +0.001] *(measured)*. It beats the
-   position-only counter on url (-1.92 nats) and the Witten-Bell counter everywhere, but loses
-   to the position-only counter on time and isbn (+0.14) *(measured)*.
-2. **V2 (Helin probabilities) changes calibration, not knowledge.** Same top-1 as V1; log-loss
-   worse (+0.104 vs logreg); ECE 0.115 vs 0.113 *(measured)*.
-3. **V3 (convolutional) is the weakest learner.** +0.583 nats vs logreg, top-1 -0.085; on url
-   0.59 top-1 against 0.97 for V1 *(measured)*.
-4. **V4 (Graph TM) did not learn at the registered training budget.** Top-1 0.09-0.18 (the
+All TMs ran at the registered budget (15 epochs, capped grids); V4 at reduced scope (two
+configurations, seed 1). Verdicts below are about that budget and scope, not about the
+architectures in general.
+
+1. **V1 (coalesced TM) beats the counters the goals name, loses to a feature-matched linear
+   model, and fails the registered gate.** Log-loss, TM minus comparator, pooled *(measured)*:
+   - vs position-only counter (`modal`, = the Phase 2 TM): -0.289 [-0.310, -0.269], but all of it
+     from url (-1.92); tied on date, worse on time and isbn (+0.14 each);
+   - vs Witten-Bell back-off counter (n-gram style): -0.371 [-0.402, -0.340], better on every format;
+   - vs logistic regression on the same features (the registered best comparator, chosen on
+     dev): +0.083 [+0.068, +0.096], top-1 -0.003 [-0.007, +0.001]. Stable over TM seeds 1-3
+     (+0.075 to +0.086).
+2. **Confirmation (ipv4, ipv6, frozen):** V1 ties logreg pooled (-0.002 [-0.017, +0.012]); better
+   on ipv6 (-0.060 [-0.081, -0.038]), worse on ipv4 (+0.056 [+0.036, +0.075]) *(measured)*.
+3. **V2 (Helin probabilities on V1's models) adds nothing and harms repair.** Same top-1 as V1;
+   log-loss worse (+0.104 vs logreg on dev, +0.764 in confirmation); ECE 0.115 vs 0.113 (no
+   better). Helin's score sends every class sum <= -T to the probability floor, so correct but
+   unusual characters get about 14 nats of surprisal: V2's repair damage stays at 0.11 for every
+   threshold from 6 to 12 nats, and reaches 0.684 on ipv4/ipv6 *(measured)*.
+4. **V3 (convolutional TM) is not competitive at the registered budget.** +0.583 nats vs
+   logreg, top-1 -0.085; url top-1 0.59 against 0.97 for V1 *(measured)*.
+5. **V4 (Graph TM) did not learn at the registered budget and scope.** Top-1 0.09-0.18 (the
    position-only counter reaches 0.30-0.57); +1.33 nats vs logreg *(measured, seed-1 datasets)*.
-   The encoding is sound: with 60 instead of 15 epochs its training top-1 on one dataset rises
-   from 0.33 to 0.52-0.54 and delimiters go from 0% to 96-100% *(measured, in-sample,
-   exploratory)*. It is also 3-4x slower than V1 per dataset on a GPU.
-5. **Repair:** the registered repair stage failed for every method, and its one pre-declared
-   revision failed its sanity gate. Repair numbers are descriptive only. Under the revised
-   search, V1 repairs as often as `logreg` and `wb_counter` (0.022 vs 0.019 and 0.037 exact,
-   damage 0.005-0.007); `shape_template` remains far ahead on fixed width (date db 0.41)
+   The encoding works: at 60 epochs its training top-1 on one dataset rises from 0.33 to
+   0.52-0.54 and delimiters from 0% to 96-100% *(measured, in-sample, exploratory)*. It is also
+   3-4x slower than V1 per dataset, on a GPU.
+6. **Repair:** the registered repair search failed for every method, and its one pre-declared
+   revision failed its sanity gate, so the shared-search repair numbers are descriptive.
+   `shape_template` (no TM) still repairs fixed-width DB corruption (date 0.41, time 0.30,
+   isbn 0.24 exact, damage <= 0.01). No method repairs hard mode or url usefully. Under every
+   reading, the TMs' contribution to exact repair, the goals' first metric, is zero
    *(measured)*.
-6. **Feasibility (G0):** on the fixed-width formats context features add little or nothing
-   beyond position; on url they matter a great deal *(measured; see G0)*. The fixed-width data is
-   grammar-generated with near-uniform digits, so "beat counting" is close to impossible there by
-   construction *(reading)*.
+7. **Feasibility (G0):** on the fixed-width formats context adds little or nothing beyond
+   position (logreg vs modal: date -0.09, time +0.03, isbn +0.14); on url it matters a great deal
+   (-2.1) *(measured)*. The fixed-width data is grammar-generated with near-uniform digits, so
+   beating counting there is close to impossible by construction *(reading)*.
+8. **The G1 "db" and "hard" columns do not test hard mode.** G1 scores clean rows only; the
+   mode changes only which mutants contaminate training. Hard mode is tested by detection and
+   repair, and that stage failed for every method.
 
 ## Setup in one paragraph
 
@@ -132,6 +148,11 @@ The gap to logreg is stable across TM seeds; the conclusion does not depend on s
 | V2 cotm (Helin) | 0.106 | 0.107 | 0.574 | 0.657 |
 | V3 ctm | 0.000 | 0.000 | 0.000 | 0.700 |
 
+V1 vs V2 over the abstention grid (all test rows, pooled; `repair_exact` / damage)
+*(measured)*: V1 tau 4: 0.10 / 0.26, tau 6: 0.02 / 0.01, tau 8: 0.00 / 0.00; V2 tau 4: 0.11 / 0.20,
+tau 6 to 12 (any lambda): 0.11 / 0.11; logreg tau 6: 0.08 / 0.15, tau 8: 0.05 / 0.03, tau 12:
+0.01 / 0.00. V2's damage cannot be pushed below 0.11 (mechanism in the headline).
+
 `shape_template` per format: date db 0.41, time db 0.30, isbn db 0.24 with damage <= 0.01, but
 url damage 0.88 (it forces the modal width) *(measured)*. V2's higher repair rate comes with
 damage 0.092-0.125 per level, failing the damage bound; its net row accuracy is below doing
@@ -167,13 +188,25 @@ V1's selected configuration with 60 epochs instead of 15, seed-1 datasets, minus
 same datasets, log-loss *(measured)*: date +0.207 [+0.175, +0.240], time +0.425, isbn +0.520,
 **url -0.092 [-0.155, -0.049]** (top-1 +0.007 to +0.008, letters -0.267 [-0.493, -0.078]).
 *(reading)* Longer training overfits the near-random fixed-width digits but helps where context
-carries real information (url letters). Together with V1's ipv6 result this is the one pattern in
-the study where a TM does better than a context-matched linear model: variable-length,
-letter-rich formats. It is a hypothesis for a fresh, pre-registered test, not a finding.
+carries information (url letters). This is post hoc, on seed-1 datasets, after the results were
+seen; at the registered 15 epochs V1 lost to logreg on url (+0.168). Separately, the frozen V1
+beat logreg on ipv6 and lost on ipv4. Neither result establishes that a TM beats a linear model
+on variable-length formats; together they motivate a fresh pre-registered test of a
+longer-trained V1 on such formats.
 
-## V4: Graph TM
+## V4: Graph TM (reduced scope, GPU)
 
-(Repair filled in below when its runs finish.)
+- Masked prediction: see G1 (top-1 0.09-0.18; +1.33 nats vs logreg) *(measured)*.
+- Repair (revised search, seed-1 datasets, all four development formats): `repair_exact` 0.000,
+  damage 0.002, detect F1 0.006; inferior to logreg on single (-0.047 [-0.074, -0.022]) and equal
+  (both zero) on double and triple *(measured)*.
+- Engineering: the library needed a CUDA grid fix to run on a 24-SM laptop GPU (deviation 6),
+  trains and scores one graph per kernel launch from Python, and is not bit-reproducible
+  (deviation 4).
+- *(reading)* One graph per masked character is a poor fit: a clause fires if any node matches,
+  so the model must first learn to anchor every clause on the masked node. At 15 epochs it had
+  not; at 60 epochs (in-sample, one dataset) it learns the delimiters. A node-level formulation
+  would suit the task better than graph classification.
 
 ## Cost *(measured)*
 

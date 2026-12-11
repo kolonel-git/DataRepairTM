@@ -102,8 +102,9 @@ variant was trained (D-047). Branches `variants/*`.
 - **Gates:** G0 context gain of counting; G1 scorer log-loss and top-1 vs the best counting
   comparator; G2 `repair_exact` vs each comparator per level (non-inferiority and
   superiority), damage <= 0.02 with upper bound <= 0.04 pooled per level.
-- **Outcome (D-049):** G1 failed for every variant (best: V1, +0.083 nats behind logistic
-  regression; parity on the confirmation formats). G2 failed for every method, including the
+- **Outcome (D-049):** G1 failed for every variant. Best: V1, which beats the position-only and
+  Witten-Bell counters but is +0.083 nats behind logistic regression on the same features
+  (parity on the confirmation formats). G2 failed for every method, including the
   comparators, under both the registered and the revised repair search. Next steps need an
   owner decision (DECISIONS D-049).
 
