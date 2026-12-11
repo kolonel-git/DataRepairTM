@@ -2,6 +2,8 @@
 
 Learn a dataset's format signature on the fly (Tsetlin Machine) and repair corrupted rows.
 Plan: `ROADMAP.md`. Harness: `src/datarepair/`. Tests: `python -m pytest -q`.
+Variant study (Phase 2b): `docs/VARIANT_STUDY.md`, code `src/datarepair/variants/`, runner
+`scripts/variant_run.py`; the Graph TM runs in WSL (CUDA env `~/gtm-env`).
 
 ## Model routing (standing instruction)
 

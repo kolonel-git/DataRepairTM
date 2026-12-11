@@ -1,5 +1,10 @@
 # Phase 2 Tsetlin Machine design (proposal)
 
+> **Superseded (2026-12-11, D-046).** The position-only encoder below makes the TM identical to a
+> per-position modal-class counter, and dropping right context, bigrams and length features
+> (lines on "Length is handled through the END target") removed the signal the owner's goals
+> need. Replaced by the context features of `docs/VARIANT_STUDY.md`. Kept as a record.
+
 Status: **approved by the user 2026-12-10 with the three recommended decisions (D-041). Steps 1-4 implemented (D-042).** Produced by a read-only design
 review (DECISIONS P-5). *(V)* = verified by the reviewer with prototype runs; *(checked)* = re-checked
 by the implementing session; *(U)* = unverified. Prototype numbers come from a scratch split

@@ -1,5 +1,11 @@
 # Phase 2 results: Tsetlin Machine detector (grid of 2026-12-10)
 
+> **Reading revised (2026-12-11, D-046).** Two independent reviews found the selected TM
+> reproduces a per-position modal-class counter on 13,500 of 13,500 rows, so these results show
+> no learning beyond counting. "Gate met" is passed by the shortcut probes; "readable rules"
+> restate a lookup table; theta <= 0 and the round count are inert. Phase 2 is closed as a
+> negative result; the follow-up is the variant study (`docs/VARIANT_STUDY.md`).
+
 Protocol: docs/SPLIT_DESIGN.md (2-fold cross-fitting over originals), TM design docs/TM_DESIGN.md,
 selection rule D-043, analysis D-044 (fixed before results). 48 configurations x 270 fold datasets
 = 12,960 runs, 270 minutes on 20 processes. Raw output `results/tm_grid/` (gitignored); reproduce

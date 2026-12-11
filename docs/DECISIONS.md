@@ -526,6 +526,21 @@ Model attribution follows `docs/MODEL_POLICY.md`. Unless stated, work was done b
 - **Consequence:** ipv4/ipv6 remain the confirmatory formats; the write-up states this exposure.
 - **Status:** recorded.
 
+### D-049 Variant study results recorded
+- **What happened:** the four variants of `docs/VARIANT_STUDY.md` were run (V4 at reduced
+  scope); results in `docs/VARIANT_RESULTS.md`. Deviations 1-9 are logged in the study file,
+  each before the result it affects (9 is post hoc and exploratory).
+- **Verified:** no variant beats the best counting-style comparator (logistic regression on
+  the same features) on masked prediction on the development formats; V1 ties it on the
+  confirmation formats (better on ipv6, worse on ipv4). The registered repair stage failed for
+  every method; its one revision failed its declared sanity gate, so repair results are
+  descriptive. V4 did not learn at the registered 15 epochs.
+- **Not yet decided (owner):** whether the goal is kept as stated (TM must beat counting) given
+  that the fixed-width data offers almost no context signal; whether to test the exploratory
+  hypothesis (longer-trained coalesced TM on variable-length, letter-rich formats) on fresh
+  data; which repair formulation to pre-register next; D-033.
+- **Status:** recorded; decisions pending.
+
 ---
 
 ## C. Pending and planned decisions

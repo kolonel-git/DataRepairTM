@@ -35,7 +35,7 @@ def split_heads(tasks):
     """V1/V3/V4 use the softmax heads; V2 is V1's models read through Helin's score."""
     out = []
     for t in tasks:
-        h = t["heads"]
+        h = t.get("heads", {})
         if "helin" not in h:
             out.append(t)
             continue
@@ -313,3 +313,27 @@ def confirm(paths):
 
 if __name__ == "__main__" and sys.argv[1] == "confirm":
     confirm([Path(p) for p in sys.argv[2:]])
+
+
+def seeds(paths):
+    """TM-seed spread of the selected V1 configuration (same head, both test folds)."""
+    tasks = load(paths)
+    lr = [t for t in tasks if t["scorer"] == "logreg" and t["config"] == "C1" and t["rate"] == 0.3]
+    ref = [{**r, **{k: t[k] for k in DS_KEY}} for t in lr for r in t["heads"]["logp"]["rows"]]
+    print("| TM seed | head | log-loss | top-1 | minus logreg (log-loss) |\n|---|---|---|---|---|")
+    for sd in (1, 2, 3):
+        for head in ("softmax_k0.5", "helin"):
+            cfg = f"clauses2000_maxlit32_seed{sd}"
+            ts = [t for t in tasks if t["scorer"] == "cotm" and t["config"] == cfg
+                  and t["rate"] == 0.3]
+            if not ts:
+                continue
+            recs = [{**r, **{k: t[k] for k in DS_KEY}} for t in ts for r in t["heads"][head]["rows"]]
+            ll, t1 = cluster(recs), cluster(recs, "top1")
+            d = paired(ll, cluster(same_datasets(ref, recs)))
+            print(f"| {sd} | {head} | {sum(ll.values()) / len(ll):.3f} | "
+                  f"{sum(t1.values()) / len(t1):.3f} | {fmt_ci(*d[:3])} |")
+
+
+if __name__ == "__main__" and sys.argv[1] == "seeds":
+    seeds([Path(p) for p in sys.argv[2:]])

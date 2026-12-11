@@ -39,6 +39,12 @@
 
 ## Success criteria: match first, improve later (user decision 2026-12-10)
 
+> **Open conflict (D-046, 2026-12-11).** The owner's goals state that the TM must measurably beat
+> counting baselines and that matching is not a success. That contradicts the "match first"
+> rule below, which has not been withdrawn. Until the owner decides, every comparison in the
+> variant study reports both readings: non-inferiority (margin 0.05) and superiority (95% CI
+> excluding 0).
+
 Phases 2-5 aim to **match** the best baseline and to produce **readable rules**. No phase claims
 to beat a baseline. Improvement and superiority claims belong to the optimisation stage after
 Phase 6, and only after its own approval. "Match" means non-inferior within a stated margin, not
@@ -47,7 +53,13 @@ distinct base strings or mutants, never over seeds (seeds share the same 100 ori
 Prerequisite for every test below: per-row outcomes keyed by original id (the runner saves only
 per-run aggregates today; see DECISIONS P-13).
 
-## Phase 2: Signature learner (the on-the-fly part)  [status: grid run; exit partly met, see docs/PHASE2_RESULTS.md]
+## Phase 2: Signature learner (the on-the-fly part)  [status: closed as a negative result (D-046); see docs/PHASE2_RESULTS.md]
+
+**Outcome (2026-12-11 review).** The promised task ("predict a position's class from the rest of
+the row") was not tested: the built encoder (TM_DESIGN, D-040) used only a one-hot of the
+position, so the TM is identical to a per-position modal-class counter (13,500 of 13,500 row
+flags), theta and denoising rounds are inert, and the class target cannot propose a digit. The
+"partly met" gate is passed by the shortcut probes. Phase 2 is superseded by Phase 2b.
 
 - Binary encoding per string: character class and exact character per position, class bigrams,
   length bucket, global flags. Fixed-width formats first (date, time, isbn).
@@ -71,6 +83,29 @@ per-run aggregates today; see DECISIONS P-13).
   no isbn-specific fix in Phase 2. A position-consistency fix may be tested in the optimisation
   stage, declared in advance.
 - Report the TM next to `shape_template` and both probes. No "beats" wording.
+
+## Phase 2b: TM variant study  [status: run 2026-12-11; see docs/VARIANT_STUDY.md and docs/VARIANT_RESULTS.md]
+
+Directive: user, 2026-12-11 (D-046). Pre-registered in `docs/VARIANT_STUDY.md` before any
+variant was trained (D-047). Branches `variants/*`.
+
+- **Task:** masked exact-character prediction from context (neighbouring characters and
+  classes, position from start and end, field coordinates), out-of-fold by row inside each
+  dataset; repair by a shared greedy edit search with an abstention margin chosen on the dev
+  fold. Only the scorer differs between methods.
+- **Variants:** V1 coalesced TM; V2 V1 read through Helin's probability score; V3 convolutional
+  coalesced TM over the whole row; V4 Graph TM (GPU, reduced scope, see deviations).
+- **Comparators:** position-only modal counter (= the Phase 2 TM), Witten-Bell back-off counter
+  and logistic regression on the same features, `shape_template`.
+- **Data:** date, time, isbn, url; DB corruption and a new hard mode without injected symbols;
+  p = 0.3, seeds 1-3, both folds. ipv4 and ipv6 run once at the end as confirmation.
+- **Gates:** G0 context gain of counting; G1 scorer log-loss and top-1 vs the best counting
+  comparator; G2 `repair_exact` vs each comparator per level (non-inferiority and
+  superiority), damage <= 0.02 with upper bound <= 0.04 pooled per level.
+- **Outcome (D-049):** G1 failed for every variant (best: V1, +0.083 nats behind logistic
+  regression; parity on the confirmation formats). G2 failed for every method, including the
+  comparators, under both the registered and the revised repair search. Next steps need an
+  owner decision (DECISIONS D-049).
 
 ## Phase 3: Locate and repair
 
@@ -137,8 +172,10 @@ Each score is also shown as a fraction of the format's detectability ceiling.
 
 ## Order
 
-Phase 0 and 1 on date/time/isbn, then 2 and 3 on the same, then 4, then 5 and 6, then the
-optimisation stage. Each phase starts only after the user approves it.
+Phase 0 and 1 on date/time/isbn, then 2 (closed, negative), then 2b (variant study, which
+already covers hard mode and url), then 3-6 with the variant the owner selects from 2b, then the
+optimisation stage. Each phase starts only after the user approves it; 2b was directed without a
+separate gate approval (D-046).
 
 ## Assumptions
 
