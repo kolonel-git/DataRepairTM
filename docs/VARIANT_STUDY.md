@@ -216,5 +216,9 @@ Each entry was written before the affected result was seen.
    limits the TMs, V1's selected configuration is re-run with 60 epochs (`cotm_e60`) on the
    seed-1 datasets and compared with `logreg` on the same datasets. Reported separately and
    labelled exploratory.
+10. **V4 confirmation limited to masked prediction** (before any V4 confirmation result). With
+    the GPU saturated, V4 confirmation runs at about 3 datasets per 10 minutes; its repair stage
+    would add 2-3 hours for a variant whose development `repair_exact` was 0.000. V4's ipv4/ipv6
+    repair is not run.
 4. **V4 seeding.** The Graph TM has no seed argument; the hypervector draw is seeded with NumPy,
    the GPU random numbers are not. V4 runs are not bit-reproducible.
