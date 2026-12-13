@@ -16,6 +16,9 @@ import numpy as np
 from .features import Ctx, Encoder, contexts, examples, split_by_row
 
 FLOOR = 1e-6
+KAPPAS = (0.05, 0.1, 0.25, 0.5, 1.0)
+# Fresh-format test only (docs/FRESH_FORMAT_STUDY.md): two more softmax temperatures.
+FRESH_KAPPAS = KAPPAS + (2.0, 4.0)
 
 
 def normalise(p: np.ndarray) -> np.ndarray:
@@ -61,12 +64,13 @@ class Scorer:
         raise NotImplementedError
 
 
-def heads(kind: str, T: float | None = None) -> dict[str, callable]:
+def heads(kind: str, T: float | None = None,
+          kappas: Sequence[float] = KAPPAS) -> dict[str, callable]:
     """Probability heads applicable to a scorer's raw output, keyed by name."""
     if kind == "logp":
         return {"logp": lambda v: v}
     out = {f"softmax_k{k:g}": (lambda v, k=k: log_softmax(v, k * T))
-           for k in (0.05, 0.1, 0.25, 0.5, 1.0)}
+           for k in kappas}
     out["helin"] = lambda v: normalise((1.0 + np.clip(v, -T, T) / T) / 2.0)
     return out
 

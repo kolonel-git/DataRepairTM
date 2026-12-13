@@ -23,8 +23,16 @@ from datarepair.data import LEVELS
 from datarepair.variants import repair2
 from datarepair.variants.datasets import MODES, make_dataset
 from datarepair.variants.features import char_class
+from datarepair.variants.fresh import FRESH_FORMATS
 from datarepair.variants.repair import search, unigram_logq
-from datarepair.variants.scorers import GRIDS, SCORERS, config_name, heads
+from datarepair.variants.scorers import (
+    FRESH_KAPPAS,
+    GRIDS,
+    KAPPAS,
+    SCORERS,
+    config_name,
+    heads,
+)
 
 for _mod in ("tm_coalesced", "tm_convolutional", "tm_graph"):
     try:
@@ -84,8 +92,9 @@ def run_g1(t: dict) -> dict:
         for i, v in zip(test, sc.raw([rows[i] for i in test])):
             raw[i] = v
     T = getattr(sc, "T", None)
+    kappas = FRESH_KAPPAS if t["fmt"] in FRESH_FORMATS else KAPPAS
     out_heads = {}
-    for hname, h in heads(cls.kind, T).items():
+    for hname, h in heads(cls.kind, T, kappas).items():
         recs = []
         ece = np.zeros((ECE_BINS, 3))
         for i, row in enumerate(rows):

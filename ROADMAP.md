@@ -108,12 +108,12 @@ variant was trained (D-047). Branches `variants/*`.
   comparators, under both the registered and the revised repair search. Next steps need an
   owner decision (DECISIONS D-049).
 
-## Phase 2c: Fresh-format scorer test  [status: designed, not run; see docs/FRESH_FORMAT_STUDY.md]
+## Phase 2c: Fresh-format scorer test  [status: approved (D-051), running; see docs/FRESH_FORMAT_STUDY.md]
 
 Directive: user, 2026-12-13 (D-050). One question: does the coalesced TM at 60 epochs beat the
 best comparator on masked-character log-loss on two unused formats (json_small, tinyc)? A
 context-gain gate runs first; there is no repair stage. "Beat" governs this test only. These two
-formats are an exception to "No new data" below. Implementation and the run need approval.
+formats are an exception to "No new data" below. Implementation and the run were approved (D-051).
 
 ## Phase 3: Locate and repair
 

@@ -1,1 +1,2 @@
 *.sh text eol=lf
+data/betaMax-paper-Lisensed/original_files/** -text

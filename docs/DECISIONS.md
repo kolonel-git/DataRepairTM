@@ -559,8 +559,19 @@ Model attribution follows `docs/MODEL_POLICY.md`. Unless stated, work was done b
   the runner, scorer heads, split and generator code. No method has been run on the new formats.
 - **Consequences / risks:** 60 epochs is post hoc; a pass covers formats like these only and says
   nothing about repair; json_small may be too small for 60 epochs.
-- **Code:** `docs/FRESH_FORMAT_STUDY.md`; code changes listed there are not written yet.
-- **Status:** accepted (design); run pending approval.
+- **Code:** `docs/FRESH_FORMAT_STUDY.md`.
+- **Status:** accepted (design); run approved in D-051.
+
+### D-051 Fresh-format test approved for implementation and run
+- **Decision (user, 2026-12-13):** "Build and run it".
+- **Why:** the design of D-050 is complete and nothing has been run on the new formats.
+- **Alternatives rejected:** not running it.
+- **Evidence:** 161 tests pass before any run.
+- **Consequences / risks:** the design is frozen with the commit that adds the code and split.
+  The disclosure on the reserved formats was corrected in that commit (Prior exposure, item 6).
+- **Code:** `src/datarepair/variants/fresh.py`, `scripts/fresh_report.py`, `tests/test_fresh.py`,
+  `splits/split_fresh_v1.json`.
+- **Status:** accepted.
 
 ---
 

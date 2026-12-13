@@ -1,6 +1,7 @@
 # Fresh-format test of the coalesced TM: pre-registration
 
-Status: **pre-registration draft, 2026-12-13; no method has been run on these formats.** The
+Status: **pre-registration, 2026-12-13; run approved by the owner (D-051); no method has been run
+on these formats.** The
 commit that adds the code, tests and frozen split listed under "Code changes" is the time stamp. Anything changed after a result is seen is listed under "Deviations"
 with the reason. Directive: owner, 2026-12-13: the goal "the Tsetlin Machine must beat counting"
 governs this test (it settles, for this test only, the D-033 / D-046 conflict in favour of
@@ -37,7 +38,14 @@ stage.
    `logreg`, and per-format fit times. Only the selected-head summary had been seen before.
 5. The artifact contains `tools/gen_tiny_json_corpus.py`, which suggests json_small is generated
    by a grammar. The file was not opened.
-6. dot, ini, lisp and obj (`original_files/`) were not examined and stay reserved.
+6. dot, ini, lisp and obj (`original_files/`) stay reserved. They are not unseen: while listing
+   the folders in the main session (2026-12-13), the first 200 characters of one file from each
+   were printed. No statistic was computed and no method was run on them. An earlier draft of this
+   item said they had not been examined.
+7. **Pre-run code review (2026-12-13):** an Opus review of the implementation read
+   `splits/split_fresh_v1.json`, which shows about 50 json_small originals.
+8. **Mutants equal to another original** (string comparison only, no method): json_small 1 at
+   single and 1 at triple, none at double; tinyc none. They are left as generated.
 
 ## Data
 

@@ -6,6 +6,7 @@ import random
 
 from ..data import Dataset, load_mutations
 from ..splits import FOLDS, load_split, split_key
+from .fresh import FRESH_FORMATS, hard_pairs_from, load_fresh_split
 from .hardmode import hard_pairs
 
 MODES = ("db", "hard")
@@ -13,9 +14,12 @@ MODES = ("db", "hard")
 
 def pairs(mode: str, fmt: str, level: str) -> list[tuple[str, str]]:
     if mode == "db":
+        if fmt in FRESH_FORMATS:
+            raise ValueError(f"{fmt} has no DB mutants; use mode hard")
         return load_mutations(fmt, level)
     if mode == "hard":
-        return list(hard_pairs(fmt, level))
+        source = hard_pairs_from if fmt in FRESH_FORMATS else hard_pairs
+        return list(source(fmt, level))
     raise ValueError(f"mode must be one of {MODES}, got {mode!r}")
 
 
@@ -27,7 +31,7 @@ def make_dataset(mode: str, fmt: str, level: str, rate: float, seed: int, fold: 
         raise ValueError(f"fold must be one of {FOLDS}, got {fold!r}")
     if seed < 1:
         raise ValueError("seed must be >= 1")
-    assign = load_split()[fmt]
+    assign = (load_fresh_split() if fmt in FRESH_FORMATS else load_split())[fmt]
     ps = pairs(mode, fmt, level)
     idx = sorted((i for i, (o, _) in enumerate(ps) if assign[o] == fold),
                  key=lambda i: (split_key(ps[i][0]), i))
