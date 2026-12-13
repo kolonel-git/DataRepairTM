@@ -587,6 +587,24 @@ Model attribution follows `docs/MODEL_POLICY.md`. Unless stated, work was done b
 - **Code:** `scripts/fresh_report.py`.
 - **Status:** accepted.
 
+### D-053 Phase 3 approved; scope set by interview (user, 2026-12-13)
+- **Decision:** write up the current results, then run Phase 3 (locate and repair) while the
+  owner is away (overnight). Answers: success is reported both as non-inferiority and as
+  superiority; repair is tried both with the TM alone and as a hybrid with the template; two
+  repair formulations (a learned damage model, and alignment to the template) are built and
+  compared on the dev folds; all six formats count; DB corruption and hard mode, reported
+  separately; coalesced TM only; dot, ini, lisp and obj stay reserved; 20 processes; local
+  commits only, no push; the overview PDF is updated; uncovered decisions take the most cautious
+  option and are logged. If Phase 3 fails: report it, no retuning on test data, then study the
+  TM's rules and analysis.
+- **Why:** repair is the project's first goal and no method has passed it.
+- **Alternatives rejected:** rule study first; the Phase 6 grid first; "match" or "beat" alone.
+- **Evidence:** interview of 14 questions.
+- **Consequences / risks:** all six formats have been seen before, so Phase 3 is not a test on
+  unseen data. More design branches raise selection effects; selection stays on dev folds.
+- **Code:** to be listed in the Phase 3 design.
+- **Status:** accepted.
+
 ---
 
 ## C. Pending and planned decisions
