@@ -656,6 +656,16 @@ Model attribution follows `docs/MODEL_POLICY.md`. Unless stated, work was done b
   not apply. The pilot's records are kept and reused (seeded, identical to a rerun).
 - **Status:** recorded; no setting changes follow.
 
+### D-057 Phase 3 outcome: Fail (inferior)
+- **Decision:** record the pre-registered label; apply the stop rule. Then, as approved in D-053,
+  study the TM's rules (descriptive). No other phase is started.
+- **Why:** the TM system repairs 0.000 of corrupted DB rows against 0.173, 0.037 and 0.012 for
+  the reference at single, double and triple; the single-level lower bound is -0.197.
+- **Alternatives rejected:** changing the temperature, thresholds or damage model and re-running.
+- **Evidence:** `docs/PHASE3_RESULTS.md`, `docs/PHASE3_TABLES.md`.
+- **Consequences / risks:** repair, the project's first goal, is not met by the TM.
+- **Status:** accepted.
+
 ---
 
 ## C. Pending and planned decisions

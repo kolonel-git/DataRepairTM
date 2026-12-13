@@ -115,7 +115,7 @@ best comparator on masked-character log-loss on two unused formats (json_small, 
 context-gain gate runs first; there is no repair stage. "Beat" governs this test only. These two
 formats are an exception to "No new data" below. Implementation and the run were approved (D-051).
 
-## Phase 3: Locate and repair  [status: approved (D-053), pre-registered in docs/PHASE3_STUDY.md (D-054)]
+## Phase 3: Locate and repair  [status: closed 2026-12-13, Fail (D-057); see docs/PHASE3_RESULTS.md]
 
 - Locate: position is suspect when the TM's predicted class disagrees with the observed one, scored
   by class-sum margin.
