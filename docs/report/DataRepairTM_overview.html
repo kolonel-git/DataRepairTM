@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DataRepairTM: Teaching a Machine to Spot and Fix Broken Data</title>
+<style>
+  @page { size: A4; margin: 18mm 17mm 18mm 17mm; }
+  :root {
+    --ink: #1d2430;
+    --soft: #4a5566;
+    --muted: #7a8494;
+    --line: #d9dee6;
+    --accent: #1f5f8b;
+    --accent-soft: #e8f1f8;
+    --warm: #b5532a;
+    --warm-soft: #fbefe8;
+    --green: #2f7d4f;
+    --green-soft: #e9f5ee;
+    --grey-soft: #f3f5f8;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    font-size: 10.2pt;
+    line-height: 1.55;
+    margin: 0;
+  }
+  h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; color: var(--ink); line-height: 1.25; }
+  h2 {
+    font-size: 19pt; margin: 0 0 6pt 0; padding-top: 2pt;
+    border-bottom: 2px solid var(--accent); padding-bottom: 4pt;
+    page-break-after: avoid;
+  }
+  h2 .num { color: var(--accent); margin-right: 6pt; }
+  h3 { font-size: 13pt; margin: 16pt 0 4pt 0; page-break-after: avoid; color: var(--accent); }
+  p { margin: 0 0 8pt 0; }
+  ul, ol { margin: 0 0 8pt 0; padding-left: 18pt; }
+  li { margin-bottom: 3pt; }
+  code, .mono { font-family: Consolas, "Courier New", monospace; font-size: 9.4pt; background: var(--grey-soft); padding: 0 3px; border-radius: 3px; }
+  section { page-break-before: auto; margin-top: 26pt; }
+  section.newpage { page-break-before: always; margin-top: 0; }
+  h2 + * { page-break-before: avoid; }
+  section.flow { page-break-before: auto; margin-top: 18pt; }
+  .small { font-size: 9pt; color: var(--soft); }
+  .muted { color: var(--muted); }
+
+  /* cover */
+  .cover { height: 255mm; display: flex; flex-direction: column; justify-content: space-between; }
+  .cover .band { background: var(--accent); color: #fff; padding: 28mm 14mm 16mm 14mm; border-radius: 4px; }
+  .cover .kicker { letter-spacing: 2px; text-transform: uppercase; font-size: 9pt; opacity: .85; }
+  .cover h1 { color: #fff; font-size: 30pt; margin: 8pt 0 10pt 0; }
+  .cover .sub { font-size: 13pt; opacity: .95; max-width: 150mm; }
+  .cover .samples { margin: 0 14mm; }
+  .cover .meta { margin: 0 14mm; font-size: 9.5pt; color: var(--soft); border-top: 1px solid var(--line); padding-top: 8pt; }
+
+  /* boxes */
+  .box { border-radius: 5px; padding: 8pt 11pt; margin: 8pt 0 10pt 0; page-break-inside: avoid; }
+  .box .label { font-size: 8pt; letter-spacing: 1.3px; text-transform: uppercase; font-weight: 700; margin-bottom: 3pt; display: block; }
+  .analogy { background: var(--green-soft); border-left: 4px solid var(--green); }
+  .analogy .label { color: var(--green); }
+  .term { background: var(--accent-soft); border-left: 4px solid var(--accent); }
+  .term .label { color: var(--accent); }
+  .warn { background: var(--warm-soft); border-left: 4px solid var(--warm); }
+  .warn .label { color: var(--warm); }
+  .plain { background: var(--grey-soft); border-left: 4px solid var(--muted); }
+  .plain .label { color: var(--soft); }
+  .box p:last-child, .box ul:last-child { margin-bottom: 0; }
+
+  /* tables */
+  table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt 0; font-size: 9.4pt; page-break-inside: avoid; }
+  th { text-align: left; background: var(--grey-soft); color: var(--soft); font-weight: 600; border-bottom: 1.5px solid var(--line); padding: 4pt 6pt; }
+  td { border-bottom: 1px solid var(--line); padding: 4pt 6pt; vertical-align: top; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.hl td { background: #fffbe6; }
+  .caption { font-size: 8.8pt; color: var(--soft); margin-top: -4pt; margin-bottom: 12pt; }
+
+  figure { margin: 8pt 0 12pt 0; page-break-inside: avoid; }
+  figure svg { display: block; width: 100%; height: auto; }
+  figcaption { font-size: 8.8pt; color: var(--soft); margin-top: 4pt; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8pt; margin: 8pt 0 12pt 0; page-break-inside: avoid; }
+  .kpi { background: var(--grey-soft); border-radius: 5px; padding: 8pt 10pt; }
+  .kpi .v { font-family: Georgia, serif; font-size: 17pt; color: var(--accent); line-height: 1.1; }
+  .kpi .k { font-size: 8.6pt; color: var(--soft); margin-top: 3pt; }
+
+  .toc { columns: 2; column-gap: 14mm; font-size: 10pt; }
+  .toc div { break-inside: avoid; margin-bottom: 3pt; }
+  .toc .n { color: var(--accent); font-weight: 700; display: inline-block; width: 18pt; }
+
+  .timeline { border-left: 2px solid var(--line); margin: 6pt 0 10pt 6pt; padding-left: 12pt; }
+  .timeline .step { position: relative; margin-bottom: 9pt; page-break-inside: avoid; }
+  .timeline .step::before { content: ""; position: absolute; left: -17.5pt; top: 4pt; width: 9pt; height: 9pt; border-radius: 50%; background: var(--accent); }
+  .timeline .step.neg::before { background: var(--warm); }
+  .timeline .step.open::before { background: #fff; border: 2px solid var(--accent); }
+  .timeline .t { font-weight: 700; }
+  .tag { display: inline-block; font-size: 7.8pt; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; padding: 1px 6px; border-radius: 3px; margin-left: 4pt; vertical-align: 1px; }
+  .tag.done { background: var(--green-soft); color: var(--green); }
+  .tag.neg { background: var(--warm-soft); color: var(--warm); }
+  .tag.next { background: var(--accent-soft); color: var(--accent); }
+
+  dl.gloss { margin: 0; }
+  dl.gloss dt { font-weight: 700; color: var(--accent); margin-top: 5pt; page-break-after: avoid; }
+  dl.gloss dd { margin: 0 0 0 0; }
+  .gloss-cols { columns: 2; column-gap: 10mm; font-size: 9.4pt; }
+  .gloss-cols dt, .gloss-cols dd { break-inside: avoid; }
+  section.compact { font-size: 9.7pt; line-height: 1.48; }
+  section.compact .kpi .v { font-size: 15pt; }
+  section.compact h3 { margin-top: 10pt; }
+  .gloss-cols { font-size: 8.9pt !important; line-height: 1.4; }
+  table.breakable { page-break-inside: auto; }
+  table.breakable tr { page-break-inside: avoid; }
+  .timeline .step { page-break-inside: auto !important; }
+</style>
+</head>
+<body>
+
+<!-- ============================ COVER ============================ -->
+<div class="cover">
+  <div class="band">
+    <div class="kicker">Research project overview &middot; written for non-specialists</div>
+    <h1>DataRepairTM</h1>
+    <div class="sub">Can a machine learn what a piece of data <em>should</em> look like, using only a pile of partly broken examples, and then fix the broken ones? An account of the question, the method, the experiments, and what we found.</div>
+  </div>
+
+  <div class="samples">
+    <table>
+      <tr><th>Format</th><th>A clean example</th><th>The same example, corrupted</th></tr>
+      <tr><td>Date</td><td class="mono">2063-10-06</td><td class="mono">$063-10-06</td></tr>
+      <tr><td>Time</td><td class="mono">12:17:12</td><td class="mono">12:1^:12</td></tr>
+      <tr><td>ISBN (book number)</td><td class="mono">0-2824-4994-2</td><td class="mono">02%24-4$994-2</td></tr>
+      <tr><td>Web address (URL)</td><td class="mono">https://amazon.com/user/profile</td><td class="mono">h$tps://amazon.com/user/profile</td></tr>
+    </table>
+    <p class="small">Real rows from the benchmark data used in this project. The task: given hundreds of rows like these, mixed together, with no labels saying which are broken, find the broken ones and restore them exactly.</p>
+  </div>
+
+  <div class="meta">
+    Project status as of 11 December 2026 &middot; Phases 0, 1, 2 and 2b complete &middot; Next steps await an owner decision.<br>
+    Every number in this document is copied from the project's own result files and decision log (<span class="mono">docs/</span> in the repository).
+  </div>
+</div>
+
+<!-- ============================ CONTENTS + SUMMARY ============================ -->
+<section class="newpage compact">
+  <h2>At a glance</h2>
+
+  <div class="toc">
+    <div><span class="n">1</span>The problem we are trying to solve</div>
+    <div><span class="n">2</span>The key idea: learn the pattern from the crowd</div>
+    <div><span class="n">3</span>The tool: what is a Tsetlin Machine?</div>
+    <div><span class="n">4</span>Past work on this topic</div>
+    <div><span class="n">5</span>The data and how we test fairly</div>
+    <div><span class="n">6</span>What we did, phase by phase</div>
+    <div><span class="n">7</span>Results so far</div>
+    <div><span class="n">8</span>What the results mean</div>
+    <div><span class="n">9</span>Roadmap and open decisions</div>
+    <div><span class="n">10</span>How the research was run</div>
+    <div><span class="n">A</span>Glossary of every technical term</div>
+  </div>
+
+  <h3>The story in one page</h3>
+  <p><strong>The problem.</strong> Real-world data gets damaged: a typo when someone types a date, a byte flipped in transmission, a field cut short. Throwing broken records away loses information. Fixing them normally needs a written rulebook for the format (for example, "a date is four digits, a dash, two digits, a dash, two digits"). Often nobody has written that rulebook down.</p>
+  <p><strong>The idea.</strong> If most rows in a dataset are fine, the majority already <em>shows</em> what the format looks like. A program could learn that pattern ("signature") from the data itself, on the fly, then use it to spot the odd rows out and repair them.</p>
+  <p><strong>The tool.</strong> We tested a <em>Tsetlin Machine</em>, a kind of machine learning model that learns human-readable rules (plain IF-AND-THEN statements) instead of opaque numbers. If it worked, it would both fix the data and explain <em>why</em> a row looks wrong.</p>
+  <p><strong>What we found.</strong> So far, an honest negative result:</p>
+  <ul>
+    <li>The simple, non-learning methods ("baselines") already set a high bar. A method that just finds the most common shape of the rows and lines each row up against it restores 59% of singly-damaged dates exactly, without ever damaging a good row.</li>
+    <li>Our first Tsetlin Machine turned out to be doing exactly the same thing as a simple counting rule, on every one of 13,500 rows. It "worked", but it learned nothing extra.</li>
+    <li>We then tried four more advanced Tsetlin Machine variants. The best one beats simple counting methods at guessing a hidden character, but is slightly worse than an ordinary statistical model (logistic regression) given the same information. None of the variants improved exact repair.</li>
+    <li>The likely reason: in most of this benchmark data the digits are close to random, so there is very little pattern beyond "which character usually sits in which position" to learn. Where the data does have structure (web addresses), the learned models gain a lot.</li>
+  </ul>
+
+  <div class="kpis">
+    <div class="kpi"><div class="v">0.59</div><div class="k">Best exact-repair rate on singly-damaged dates (a simple template method; no learning)</div></div>
+    <div class="kpi"><div class="v">13,500 / 13,500</div><div class="k">Rows on which the first Tsetlin Machine behaved identically to a counting rule</div></div>
+    <div class="kpi"><div class="v">+0.083</div><div class="k">Best TM variant vs. logistic regression on guessing hidden characters (positive = TM worse)</div></div>
+  </div>
+
+  <div class="plain box"><span class="label">Why this is still a useful result</span>
+  <p>Negative results are part of science. The project was set up so that the Tsetlin Machine could not "win" by accident: the rules of every test were written down before any result was seen, the test data was kept separate from the tuning data, and every method was compared with simple baselines that use the same information. The result is a trustworthy answer to a narrow question, and a clear map of where a learned model could still help.</p></div>
+</section>
+
+<!-- ============================ 1. PROBLEM ============================ -->
+<section class="newpage">
+  <h2><span class="num">1</span>The problem we are trying to solve</h2>
+
+  <p>Computers that process data usually expect each value to follow a strict <strong>format</strong>. A date might have to look like <span class="mono">2063-10-06</span>; an internet address like <span class="mono">203.408.23.200</span>. When a value breaks the format, the program either crashes or throws the record away.</p>
+  <p>Values break for ordinary reasons: typing mistakes, a glitch while copying files, a network transmission cut short, two systems that disagree about the format. The research literature calls this <strong>data corruption</strong>, and the job of putting it right <strong>data repair</strong>.</p>
+
+  <div class="term box"><span class="label">Key terms</span>
+  <ul>
+    <li><strong>Row / record / string:</strong> one value in the dataset, such as one date. In this project a row is a short line of text.</li>
+    <li><strong>Format:</strong> the shape all rows are supposed to share (date, time, ISBN, URL, IPv4, IPv6).</li>
+    <li><strong>Corrupted row:</strong> a row where some characters were changed, inserted or deleted. Example: <span class="mono">2088-11-09</span> became <span class="mono">20&amp;88&amp;11-09</span>.</li>
+    <li><strong>Signature:</strong> our word for the learned description of the format, the "fingerprint" that clean rows share.</li>
+  </ul></div>
+
+  <h3>The setting we study</h3>
+  <p>We give a method <strong>one dataset</strong> containing rows of a single format. Some fraction of the rows (10%, 30% or 50% in our tests) is corrupted. The method is <em>not told</em> which rows are bad, and it is <em>not given</em> any rulebook for the format. It must do three jobs:</p>
+  <ol>
+    <li><strong>Detect:</strong> say which rows are broken.</li>
+    <li><strong>Locate:</strong> say which characters inside a broken row are wrong.</li>
+    <li><strong>Repair:</strong> change the row back to <em>exactly</em> what it was before it broke.</li>
+  </ol>
+  <p>And it must do this without <strong>damaging</strong> good rows. A repair tool that "fixes" a correct date into a wrong one is worse than useless, so damage counts heavily against a method throughout this project.</p>
+
+  <figure>
+    <svg viewBox="0 0 700 150" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="12">
+      <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#7a8494"/></marker></defs>
+      <rect x="5" y="35" width="120" height="80" rx="6" fill="#f3f5f8" stroke="#d9dee6"/>
+      <text x="65" y="58" text-anchor="middle" font-weight="700">Mixed dataset</text>
+      <text x="65" y="78" text-anchor="middle" font-family="Consolas" font-size="10.5">2063-10-06</text>
+      <text x="65" y="93" text-anchor="middle" font-family="Consolas" font-size="10.5" fill="#b5532a">$063-10-06</text>
+      <text x="65" y="108" text-anchor="middle" font-family="Consolas" font-size="10.5">2088-11-09</text>
+      <line x1="128" y1="75" x2="160" y2="75" stroke="#7a8494" stroke-width="1.5" marker-end="url(#ar)"/>
+      <rect x="163" y="35" width="120" height="80" rx="6" fill="#e8f1f8" stroke="#1f5f8b"/>
+      <text x="223" y="65" text-anchor="middle" font-weight="700" fill="#1f5f8b">1. Learn the</text>
+      <text x="223" y="81" text-anchor="middle" font-weight="700" fill="#1f5f8b">signature</text>
+      <text x="223" y="100" text-anchor="middle" font-size="10" fill="#4a5566">from the rows only</text>
+      <line x1="286" y1="75" x2="318" y2="75" stroke="#7a8494" stroke-width="1.5" marker-end="url(#ar)"/>
+      <rect x="321" y="35" width="110" height="80" rx="6" fill="#e8f1f8" stroke="#1f5f8b"/>
+      <text x="376" y="65" text-anchor="middle" font-weight="700" fill="#1f5f8b">2. Detect</text>
+      <text x="376" y="85" text-anchor="middle" font-size="10" fill="#4a5566">which rows</text>
+      <text x="376" y="99" text-anchor="middle" font-size="10" fill="#4a5566">look wrong?</text>
+      <line x1="434" y1="75" x2="466" y2="75" stroke="#7a8494" stroke-width="1.5" marker-end="url(#ar)"/>
+      <rect x="469" y="35" width="110" height="80" rx="6" fill="#e8f1f8" stroke="#1f5f8b"/>
+      <text x="524" y="65" text-anchor="middle" font-weight="700" fill="#1f5f8b">3. Locate</text>
+      <text x="524" y="85" text-anchor="middle" font-size="10" fill="#4a5566">which characters</text>
+      <text x="524" y="99" text-anchor="middle" font-size="10" fill="#4a5566">are wrong?</text>
+      <line x1="582" y1="75" x2="602" y2="75" stroke="#7a8494" stroke-width="1.5" marker-end="url(#ar)"/>
+      <rect x="605" y="35" width="90" height="80" rx="6" fill="#e9f5ee" stroke="#2f7d4f"/>
+      <text x="650" y="65" text-anchor="middle" font-weight="700" fill="#2f7d4f">4. Repair</text>
+      <text x="650" y="88" text-anchor="middle" font-family="Consolas" font-size="10.5" fill="#2f7d4f">2063-10-06</text>
+      <text x="350" y="20" text-anchor="middle" font-size="11" fill="#4a5566">No labels, no rulebook: the method only ever sees the rows themselves</text>
+      <text x="350" y="140" text-anchor="middle" font-size="11" fill="#b5532a">Constraint throughout: never change a row that was already correct</text>
+    </svg>
+    <figcaption>Figure 1. The pipeline the project aims to build.</figcaption>
+  </figure>
+
+  <div class="analogy box"><span class="label">Analogy</span>
+  <p>Imagine a teacher handed a stack of 100 student ID cards, about 30 of which have smudges. Nobody tells the teacher what a valid ID looks like. But after flipping through the stack, the teacher notices that almost every card reads "four digits, a dash, two digits, a dash, two digits". Cards that break that pattern are probably smudged, and the pattern itself suggests how to clean them. That is the whole project, done by a program.</p></div>
+
+  <h3>The objective, stated precisely</h3>
+  <p>The project owner's goal is for a Tsetlin Machine to <strong>learn the format from the corrupted data itself</strong> and to <strong>measurably beat simple counting methods at exact repair</strong>, across all six formats and also on a harder kind of corruption described in Section 5. A secondary aim is that the learned signature be <strong>readable as rules</strong> by a person.</p>
+  <p>The main score is <strong>exact repair</strong>: the share of broken rows restored character-for-character to the original. "Looks valid" is not enough, for a reason explained in Section 4.</p>
+</section>
+
+<!-- ============================ 2. KEY IDEA ============================ -->
+<section>
+  <h2><span class="num">2</span>The key idea: learn the pattern from the crowd</h2>
+
+  <p>The project rests on one assumption: <strong>most rows are clean</strong>. If that holds, then whatever most rows have in common is the format, and the rows that disagree with the majority are the suspects.</p>
+
+  <h3>The simplest version: count what is usual at each position</h3>
+  <p>Line up 100 dates on top of each other. In the fifth column, nearly every row has a dash. In the first two columns, nearly every row has <span class="mono">20</span>. A program can count this and build a <strong>template</strong> such as <span class="mono">dddd-dd-dd</span> (d = any digit). A row that does not fit the template is flagged; the template also suggests the fix.</p>
+
+  <div class="analogy box"><span class="label">Analogy</span>
+  <p>This is like checking a stack of filled-in forms by holding them up to the light together. Wherever the ink lines up in almost every sheet, that is the form's structure. A blot in a spot where no other sheet has ink stands out immediately.</p></div>
+
+  <h3>Why "counting" is not the end of the story</h3>
+  <p>Counting per position works well when every row has the same length and each position has a fixed role. It struggles in two situations:</p>
+  <ul>
+    <li><strong>Characters get inserted or deleted.</strong> Everything after the change shifts by one place, so "position 5" no longer means the same thing. The counting method then needs an extra <em>alignment</em> step to line the row back up with the template.</li>
+    <li><strong>The right character depends on its neighbours, not just its position.</strong> In a web address, after <span class="mono">htt</span> the next letter is almost certainly <span class="mono">p</span>, wherever it sits. A per-position count cannot see that; a model that looks at the surrounding characters (the <strong>context</strong>) can.</li>
+  </ul>
+  <p>The research bet is that a learning model could capture these context patterns and so beat plain counting. The project tests that bet carefully.</p>
+
+  <h3>How we turn "fixing" into a guessing game</h3>
+  <p>The learning models in the later phases all play the same game, called <strong>masked prediction</strong>: hide one character of a row, and ask the model to guess it from everything around it. A model that guesses well knows the format. The same skill drives repair: if a character looks very unlikely given its neighbours, it is probably corrupted, and the model's best guess is the candidate fix.</p>
+
+  <div class="analogy box"><span class="label">Analogy</span>
+  <p>It is a fill-in-the-blank test. If you can reliably fill in <span class="mono">2063-1_-06</span>, you understand dates. If you read <span class="mono">2063-1$-06</span> and feel that <span class="mono">$</span> is "surprising", you have just detected and located the error.</p></div>
+
+  <div class="term box"><span class="label">Key terms for measuring guesses</span>
+  <ul>
+    <li><strong>Top-1 accuracy:</strong> how often the model's single best guess is the right character.</li>
+    <li><strong>Log-loss (measured in "nats"):</strong> a score of how surprised the model was by the true answer, on average. Lower is better. It rewards a model that is confident when right and cautious when unsure, and punishes a model that is confidently wrong. A difference of 0.08 nats is small but real; a difference of 1 nat or more is large.</li>
+  </ul></div>
+</section>
+
+<!-- ============================ 3. TSETLIN MACHINE ============================ -->
+<section>
+  <h2><span class="num">3</span>The tool: what is a Tsetlin Machine?</h2>
+
+  <p>A <strong>Tsetlin Machine</strong> (TM) is a machine learning method introduced by Ole-Christoffer Granmo in 2018. Most popular models (for example neural networks) learn millions of numbers that no person can read. A TM instead learns a set of short <strong>logical rules</strong>, each an AND of simple yes/no facts. That makes it a natural candidate for a project that wants the learned format signature to be readable.</p>
+
+  <h3>How it works, in plain words</h3>
+  <ol>
+    <li><strong>Describe the input as yes/no facts.</strong> For a hidden character, facts might be "the character two places to the left is <span class="mono">-</span>", "we are at position 5 from the start", "the character to the right is a digit". Each fact is either true or false.</li>
+    <li><strong>Build rules ("clauses") from those facts.</strong> A clause is an AND of a few facts, or their opposites. Example: <em>"left neighbour is a digit AND right neighbour is a digit AND position from end is 3"</em>.</li>
+    <li><strong>Let the rules vote.</strong> Each possible answer (each character) owns some clauses. When a clause's facts are all true, it votes for (or against) its answer. The answer with the most votes wins.</li>
+    <li><strong>Learn by nudging.</strong> During training, tiny decision-makers called <em>Tsetlin automata</em>, one per fact per clause, decide whether that fact belongs in the clause. After each example they get a small reward or penalty and drift towards "include" or "exclude". Over many passes, useful rules emerge.</li>
+  </ol>
+
+  <figure>
+    <svg viewBox="0 0 700 175" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="12">
+      <text x="10" y="18" font-weight="700" fill="#1d2430">Guessing the hidden character in  </text>
+      <text x="222" y="18" font-family="Consolas" font-weight="700" fill="#1f5f8b">2063-1_-06</text>
+      <rect x="10" y="32" width="220" height="125" rx="6" fill="#f3f5f8" stroke="#d9dee6"/>
+      <text x="20" y="52" font-weight="700" fill="#4a5566">Facts (literals)</text>
+      <text x="20" y="72" font-size="11">left neighbour is a digit &#10003;</text>
+      <text x="20" y="90" font-size="11">right neighbour is "-" &#10003;</text>
+      <text x="20" y="108" font-size="11">7th character from start &#10003;</text>
+      <text x="20" y="126" font-size="11">left neighbour is "1" &#10003;</text>
+      <text x="20" y="144" font-size="11">right neighbour is a letter &#10007;</text>
+      <rect x="250" y="32" width="270" height="125" rx="6" fill="#e8f1f8" stroke="#1f5f8b"/>
+      <text x="260" y="52" font-weight="700" fill="#1f5f8b">Clauses (AND-rules) that fire</text>
+      <text x="260" y="74" font-size="11">IF 7th from start AND right is "-"</text>
+      <text x="275" y="90" font-size="11" fill="#2f7d4f">THEN vote for a digit 0, 1, 2 &#8230;</text>
+      <text x="260" y="114" font-size="11">IF left is "1" AND NOT right is a letter</text>
+      <text x="275" y="130" font-size="11" fill="#2f7d4f">THEN vote for "0", "1", "2"</text>
+      <rect x="540" y="32" width="150" height="125" rx="6" fill="#e9f5ee" stroke="#2f7d4f"/>
+      <text x="550" y="52" font-weight="700" fill="#2f7d4f">Vote totals</text>
+      <rect x="550" y="64" width="110" height="14" fill="#2f7d4f"/><text x="665" y="76" font-size="11" font-family="Consolas">0</text>
+      <rect x="550" y="84" width="90" height="14" fill="#2f7d4f" opacity=".75"/><text x="645" y="96" font-size="11" font-family="Consolas">1</text>
+      <rect x="550" y="104" width="70" height="14" fill="#2f7d4f" opacity=".55"/><text x="625" y="116" font-size="11" font-family="Consolas">2</text>
+      <rect x="550" y="124" width="12" height="14" fill="#b5532a" opacity=".6"/><text x="567" y="136" font-size="11" font-family="Consolas">$</text>
+      <text x="550" y="152" font-size="10" fill="#4a5566">Highest total = guess</text>
+    </svg>
+    <figcaption>Figure 2. A simplified picture of a Tsetlin Machine making one guess. The facts and clauses here are illustrative, not taken from a trained model.</figcaption>
+  </figure>
+
+  <div class="analogy box"><span class="label">Analogy</span>
+  <p>Think of a panel of judges, each holding a small checklist ("Is the left neighbour a digit? Is the next character a dash?"). A judge raises a card for an answer only if every item on their checklist is ticked. The answer with the most cards wins. Training is the process of deciding what goes on each judge's checklist, one small nudge at a time. Because the checklists are written in plain language, anyone can read why the panel decided what it did.</p></div>
+
+  <div class="term box"><span class="label">TM vocabulary used later</span>
+  <ul>
+    <li><strong>Literal:</strong> one yes/no fact, or its opposite ("NOT right neighbour is a letter").</li>
+    <li><strong>Clause:</strong> an AND of a few literals: one judge's checklist.</li>
+    <li><strong>Class sum:</strong> the vote total for one possible answer.</li>
+    <li><strong>Epoch:</strong> one full pass over the training data. More epochs means more practice.</li>
+    <li><strong>Hyperparameters:</strong> settings chosen before training, such as how many clauses to use. Examples in this project: the number of clauses (500 or 2,000), a threshold <em>T</em>, and a "specificity" <em>s</em> that controls how long clauses become.</li>
+  </ul></div>
+
+  <h3>The four TM variants we tested</h3>
+  <p>Researchers have built several extensions of the basic TM. A literature survey at the start of Phase 2b picked the four most promising for this task:</p>
+  <table>
+    <tr><th>Id</th><th>Variant</th><th>What it adds, in plain words</th></tr>
+    <tr><td>V1</td><td>Coalesced TM</td><td>All answers share one common pool of rules, instead of each answer having its own. Rules learned for one character can help with others.</td></tr>
+    <tr><td>V2</td><td>V1 + probability layer (Helin et al., 2025)</td><td>Same trained model as V1; only the way vote totals are turned into probabilities changes.</td></tr>
+    <tr><td>V3</td><td>Convolutional TM</td><td>Looks at the whole row as a strip and slides small rule "windows" along it, like scanning a line of text with a magnifying glass.</td></tr>
+    <tr><td>V4</td><td>Graph TM</td><td>Treats the row as a chain of connected characters that pass messages to their neighbours. Runs on a graphics card (GPU).</td></tr>
+  </table>
+</section>
+
+<!-- ============================ 4. PAST WORK ============================ -->
+<section>
+  <h2><span class="num">4</span>Past work on this topic</h2>
+
+  <p>Data repair is an established research area. This project builds on one recent paper in particular, whose benchmark data and code it reuses.</p>
+
+  <h3>The approaches researchers have used</h3>
+  <table>
+    <tr><th style="width:26%">Family</th><th>Idea</th><th style="width:30%">Limitation</th></tr>
+    <tr><td><strong>Rule- or constraint-based repair</strong></td><td>A person writes the rules (or they are inferred from clean samples), and violations are corrected to satisfy them.</td><td>Needs a specification, or a set of known-clean examples.</td></tr>
+    <tr><td><strong>Error-correcting parsers</strong></td><td>Classic compiler technique: when reading the input hits an error, insert, delete or skip symbols until reading can continue.</td><td>Needs a formal grammar of the format.</td></tr>
+    <tr><td><strong>White/grey-box repair</strong></td><td>Look inside the program that reads the data to see why it fails, and change the input to avoid the failure.</td><td>Needs access to the program's internals.</td></tr>
+    <tr><td><strong>ddmax</strong></td><td>Black-box: only asks a checker "is this valid?". Finds the largest valid piece of the corrupted input by deleting characters.</td><td>Can only delete, so it can lose a lot of data.</td></tr>
+    <tr><td><strong>&#949;Repair</strong></td><td>Improves on ddmax by also inserting characters and using richer feedback from the checker.</td><td>Needs a specially modified checker that reports where it failed.</td></tr>
+    <tr><td><strong>&#946;Max</strong> (Luo, Wu, Kang, Fekete and Gopinath, 2026)</td><td>Black-box: learns an approximate format model from valid example strings plus a yes/no checker, then searches for a repair the checker accepts.</td><td>Still needs valid examples and a checker. Success is "the checker accepts the output".</td></tr>
+  </table>
+  <p class="small">Summarised from the related-work section of the &#946;Max paper, "Maximal Format-Free Data Repair", which is included with the project's data.</p>
+
+  <h3>Where this project differs</h3>
+  <p>&#946;Max reports that it repairs <strong>86.9% (782 of 900)</strong> of corrupted records, against 60.2% (542 of 900) for &#949;Repair. Our project asks a harder and different question:</p>
+  <ul>
+    <li><strong>No clean examples and no checker.</strong> Our methods see only the mixed, partly corrupted rows.</li>
+    <li><strong>Exact repair, not "valid" repair.</strong> In the &#946;Max paper a record counts as repaired when the checker accepts the output. We count it only if the output is identical to the original.</li>
+  </ul>
+
+  <div class="warn box"><span class="label">Do not compare 86.9% with our numbers</span>
+  <p>A repair can be valid but wrong. In our Phase 1 tests, a method that replaces each broken row with its closest-looking clean row produces outputs that pass the format check about 90-100% of the time, yet restores <strong>0%</strong> of rows exactly: it swaps in a different, valid date. For this reason &#946;Max's headline number and our exact-repair numbers measure different things and cannot be placed side by side.</p></div>
+
+  <h3>Past work on Tsetlin Machines</h3>
+  <ul>
+    <li><strong>The original TM</strong> (Granmo, 2018) learns AND-rules for classification, as described in Section 3.</li>
+    <li><strong>Coalesced, convolutional and graph TMs</strong> are later extensions, available in the open-source <span class="mono">tmu</span> library and the Graph TM library that this project uses.</li>
+    <li><strong>Helin et al. (2025)</strong> propose a way to turn TM vote totals into probabilities; we test it as variant V2.</li>
+    <li>This project also reuses parts of an earlier TM project by the same owner (CodeLangTM, which identified programming languages from code snippets): its feature encoder, model wrapper and rule-extraction code.</li>
+  </ul>
+
+  <h3>Classical baselines from statistics and machine learning</h3>
+  <p>A <strong>baseline</strong> is a simpler method that any new method must be compared against. If a fancy method cannot beat a simple one, it is not worth its cost. The baselines in this project are:</p>
+  <ul>
+    <li><strong>Do-nothing:</strong> return the rows unchanged. The floor.</li>
+    <li><strong>Position-wise consensus and shape template:</strong> the "hold the forms up to the light" methods from Section 2. The shape template adds an alignment step that handles inserted and deleted characters.</li>
+    <li><strong>Nearest neighbour:</strong> replace a suspicious row with the most similar normal-looking row.</li>
+    <li><strong>Character n-gram model:</strong> learns which short runs of characters (for example <span class="mono">20</span>, <span class="mono">0-1</span>) are common, as a phone keyboard does when it predicts your next letter.</li>
+    <li><strong>Logistic regression and random forest:</strong> two standard, well-understood machine learning models, given the same masked-prediction task as the TM.</li>
+    <li><strong>Witten-Bell back-off counter:</strong> a classic counting method from language modelling. It looks up how often each character appeared in exactly this context; if the context is too rare, it "backs off" to a simpler context.</li>
+  </ul>
+</section>
+
+<!-- ============================ 5. DATA AND FAIR TESTING ============================ -->
+<section>
+  <h2><span class="num">5</span>The data and how we test fairly</h2>
+
+  <h3>The data</h3>
+  <p>All experiments reuse the benchmark data released with the &#946;Max paper. No new data was collected. For each of six formats there are 100 clean strings plus three ready-made <strong>mutation databases</strong> (single, double, triple), each pairing an original string with a corrupted copy.</p>
+  <table>
+    <tr><th>Format</th><th>Example</th><th>Fixed width?</th><th>Role in the project</th></tr>
+    <tr><td>Date</td><td class="mono">2088-11-09</td><td>yes</td><td>development</td></tr>
+    <tr><td>Time</td><td class="mono">00:12:31</td><td>yes</td><td>development</td></tr>
+    <tr><td>ISBN</td><td class="mono">4-9276-8179-8</td><td>yes</td><td>development</td></tr>
+    <tr><td>URL</td><td class="mono">https://amazon.com/user/profile</td><td>no</td><td>development (added in Phase 2b)</td></tr>
+    <tr><td>IPv4</td><td class="mono">203.408.23.200</td><td>no</td><td>held back for a final confirmation test</td></tr>
+    <tr><td>IPv6</td><td class="mono">e:8a:3:b53:a:e273:0684:a1</td><td>no</td><td>held back for a final confirmation test</td></tr>
+  </table>
+  <p>The strings were generated by a grammar (a program that produces random valid strings), so they are valid in form but not always in meaning: <span class="mono">203.408.23.200</span> is not a real internet address, and only 5 of the 100 ISBNs have a correct check digit. This matters later: grammar-generated digits are close to random, so there is little to learn about them beyond their position.</p>
+
+  <h3>Building a test dataset</h3>
+  <p>To test a method, we build a <strong>mixed dataset</strong>: take the clean strings, swap a chosen share (10%, 30% or 50%) for their corrupted copies, and shuffle. Because we built it, we know the truth about every row, but the method does not. Each mix is built with several <strong>seeds</strong> (starting values for the random choice of which rows to corrupt) so results do not hinge on one lucky draw.</p>
+
+  <h3>A shortcut hidden in the data</h3>
+  <p>An early, important finding: the benchmark's corruption always inserts one of five symbols, <span class="mono">^ ! &amp; $ %</span>, which never occur in clean data, or changes the row's length. A one-line rule, "flag the row if it contains one of those symbols or has an unusual length", detects <em>every</em> corrupted row. We call such rules <strong>shortcut probes</strong>.</p>
+
+  <div class="analogy box"><span class="label">Analogy</span>
+  <p>If every forged banknote in a test pile were printed in green ink, a detector that only checks for green ink would score 100%. That says nothing about whether it understands banknotes. A test like that has to be made harder before it can tell real understanding from a trick.</p></div>
+
+  <p>So the project built <strong>hard mode</strong>: a new corruption generator that uses only characters that already appear in clean data (for example, replacing a digit with another digit, deleting a character, swapping two neighbours, or cutting off the last character). In hard mode, the symbol trick is blind. As a built-in sanity check, a digit replaced by another digit in an ISBN cannot be detected by any method that looks only at the pattern, so no method may claim to detect it.</p>
+
+  <h3>Rules for a fair test</h3>
+  <p>Machine learning results are easy to fool yourself with. The project used several standard safeguards. Each is explained here because the results depend on them.</p>
+  <table class="breakable">
+    <tr><th style="width:25%">Safeguard</th><th>What it means</th><th style="width:33%">Everyday analogy</th></tr>
+    <tr><td><strong>Held-out split (two folds)</strong></td><td>The 100 originals of each format are split once, by a fixed rule, into two halves (fold A, fold B). Settings are chosen on one half and scored on the other, then the roles swap ("cross-fitting").</td><td>A teacher who writes the practice test and the final exam from different questions.</td></tr>
+    <tr><td><strong>Out-of-fold prediction</strong></td><td>Inside a dataset, every row is judged by a model that did not train on that row.</td><td>Nobody marks their own homework.</td></tr>
+    <tr><td><strong>Pre-registration</strong></td><td>The questions, settings to try, comparisons and pass/fail thresholds were written down and committed before any model was trained. Later changes are listed as "deviations", each with its timing and reason.</td><td>Calling your shot in pool before you take it.</td></tr>
+    <tr><td><strong>Same inputs for every method</strong></td><td>The TM and its comparators get identical features, data splits and repair procedure; only the model differs.</td><td>A taste test where every dish uses the same ingredients.</td></tr>
+    <tr><td><strong>Confidence intervals</strong></td><td>Each difference is reported with a 95% range from a "bootstrap" (re-computing the result many times on resampled originals). If the range excludes zero, the difference is unlikely to be luck.</td><td>Asking "would I get the same answer if I repeated the survey with different people?"</td></tr>
+    <tr><td><strong>Damage limit</strong></td><td>A method may change at most 2% of clean rows (with the upper end of its 95% range at most 4%).</td><td>A surgeon is judged on harm done, not only on cures.</td></tr>
+  </table>
+
+  <div class="term box"><span class="label">Two ways to "win"</span>
+  <ul>
+    <li><strong>Non-inferiority ("at least as good"):</strong> the new method is not worse than the baseline by more than a small margin (0.05 here).</li>
+    <li><strong>Superiority ("better"):</strong> the new method is better, and the 95% range of the difference does not include zero.</li>
+  </ul>
+  <p>The project reports both. Which one counts as success is an open decision (Section 9).</p></div>
+</section>
+
+<!-- ============================ 6. WHAT WE DID ============================ -->
+<section>
+  <h2><span class="num">6</span>What we did, phase by phase</h2>
+
+  <p>The project is organised in phases. Each phase has a written exit test, and a new phase starts only with the owner's approval.</p>
+
+  <div class="timeline">
+    <div class="step"><span class="t">Phase 0: Test harness</span><span class="tag done">complete</span>
+      <p>Built the machinery before any model: code to build the mixed datasets, the scoring metrics (detection, location, exact repair, damage, and others), and a format checker used only for scoring. Exit test: a perfect "cheating" repair scores 100%, and doing nothing scores 0%. Both held.</p></div>
+    <div class="step"><span class="t">Phase 1: Baselines</span><span class="tag done">complete</span>
+      <p>Ran seven simple methods on date, time and ISBN at three corruption levels, three corruption rates and five seeds (945 runs). An independent review re-ran 685 sampled runs and reproduced all of them. This phase uncovered the symbol shortcut and set the bar any learned method must reach.</p></div>
+    <div class="step neg"><span class="t">Phase 2: First Tsetlin Machine</span><span class="tag neg">closed: negative result</span>
+      <p>Built a TM that predicts each position's character type (digit, dash, and so on) and flags rows where the observed type disagrees. Ran 48 settings on 270 test datasets (12,960 runs, about 4.5 hours on 20 processes). It passed its detection test on date and time, but two independent reviews found it was identical to a per-position counting rule (Section 7). Closed as a negative result.</p></div>
+    <div class="step neg"><span class="t">Phase 2b: Variant study</span><span class="tag neg">complete: goals not met</span>
+      <p>Directed by the owner after the Phase 2 review: try the four most promising TM variants on a harder, fairer task (guess the exact hidden character from its context), on date, time, ISBN and URL, in both the original and the hard corruption mode, then confirm on IPv4 and IPv6. Pre-registered before training (144 datasets in the main grid). Results in Section 7.</p></div>
+    <div class="step open"><span class="t">Phases 3-6 and optimisation</span><span class="tag next">awaiting decision</span>
+      <p>Locate-and-repair, hard-mode evaluation, variable-length formats, full experiment grid and write-up. Planned, but the next step depends on decisions listed in Section 9.</p></div>
+  </div>
+
+  <h3>The Phase 2 design, and why it fell short</h3>
+  <p>The Phase 2 TM was given, for each position, only <em>which position it was</em>, and asked to predict the character type there. That design was chosen deliberately to avoid giving the model the shortcut (length and odd symbols). But it removed the information that would let the TM learn anything beyond position: a model that knows only "this is position 5" can do no better than "position 5 is usually a dash". In other words, the TM was rebuilt into a counting table.</p>
+
+  <h3>The Phase 2b design</h3>
+  <ul>
+    <li><strong>Task:</strong> hide one character and predict the exact character (not just its type) from its context: the two characters on each side and their types, the position counted from the start and from the end, and where the character sits inside its field (fields are the parts between dots, dashes, slashes and so on).</li>
+    <li><strong>Comparators:</strong> three counting-style methods using the <em>same</em> features: the position-only counter (equivalent to the Phase 2 TM), the Witten-Bell back-off counter, and logistic regression. Plus the shape template for repair.</li>
+    <li><strong>Three gates</strong> (pass/fail tests), fixed in advance:
+      <ul>
+        <li><strong>G0, feasibility:</strong> does context help even a counting method? If not, no model can win on that format.</li>
+        <li><strong>G1, guessing:</strong> does a TM guess hidden characters better (lower log-loss) than the best counting comparator?</li>
+        <li><strong>G2, repair:</strong> does a TM repair more rows exactly, within the damage limit?</li>
+      </ul></li>
+    <li><strong>Repair procedure:</strong> shared by every method, so only the guessing model differs. It tries small edits (replace, delete, insert a character) at the most suspicious positions and keeps an edit only if it makes the row clearly more plausible.</li>
+  </ul>
+</section>
+
+<!-- ============================ 7. RESULTS ============================ -->
+<section>
+  <h2><span class="num">7</span>Results so far</h2>
+
+  <h3>7.1 Phase 1: the simple methods set a high bar</h3>
+  <p>The two charts below show results at 30% corruption, single-character damage, averaged over five seeds. The template method repairs the most rows and damages none. The learning-style baselines repair fewer rows and, worse, change many correct rows.</p>
+
+  <figure>
+    <svg viewBox="0 0 700 215" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="11">
+      <!-- left chart: exact repair -->
+      <text x="10" y="14" font-weight="700" font-size="12">Exact repair (higher is better)</text>
+      <g transform="translate(40,25)">
+        <line x1="0" y1="150" x2="290" y2="150" stroke="#9aa3b1"/>
+        <line x1="0" y1="0" x2="0" y2="150" stroke="#9aa3b1"/>
+        <g fill="#7a8494" font-size="9.5" text-anchor="end">
+          <text x="-4" y="153">0</text><text x="-4" y="78">0.5</text><text x="-4" y="3">1.0</text>
+        </g>
+        <line x1="0" y1="75" x2="290" y2="75" stroke="#eef0f4"/>
+        <!-- scale: 150px = 1.0 -->
+        <!-- date -->
+        <rect x="12" y="61.5" width="22" height="88.5" fill="#1f5f8b"/><text x="23" y="58" text-anchor="middle" font-size="9">.59</text>
+        <rect x="36" y="105" width="22" height="45" fill="#8fb3cf"/><text x="47" y="101" text-anchor="middle" font-size="9">.30</text>
+        <rect x="60" y="124.5" width="22" height="25.5" fill="#b5532a" opacity=".75"/><text x="71" y="121" text-anchor="middle" font-size="9">.17</text>
+        <text x="47" y="166" text-anchor="middle">date</text>
+        <!-- time -->
+        <rect x="108" y="73.5" width="22" height="76.5" fill="#1f5f8b"/><text x="119" y="70" text-anchor="middle" font-size="9">.51</text>
+        <rect x="132" y="102" width="22" height="48" fill="#8fb3cf"/><text x="143" y="98" text-anchor="middle" font-size="9">.32</text>
+        <rect x="156" y="124.5" width="22" height="25.5" fill="#b5532a" opacity=".75"/><text x="167" y="121" text-anchor="middle" font-size="9">.17</text>
+        <text x="143" y="166" text-anchor="middle">time</text>
+        <!-- isbn -->
+        <rect x="204" y="87" width="22" height="63" fill="#1f5f8b"/><text x="215" y="83" text-anchor="middle" font-size="9">.42</text>
+        <rect x="228" y="129" width="22" height="21" fill="#8fb3cf"/><text x="239" y="125" text-anchor="middle" font-size="9">.14</text>
+        <rect x="252" y="145.5" width="22" height="4.5" fill="#b5532a" opacity=".75"/><text x="263" y="141" text-anchor="middle" font-size="9">.03</text>
+        <text x="239" y="166" text-anchor="middle">isbn</text>
+      </g>
+      <!-- right chart: damage -->
+      <text x="370" y="14" font-weight="700" font-size="12">Damage: clean rows changed (lower is better)</text>
+      <g transform="translate(400,25)">
+        <line x1="0" y1="150" x2="290" y2="150" stroke="#9aa3b1"/>
+        <line x1="0" y1="0" x2="0" y2="150" stroke="#9aa3b1"/>
+        <g fill="#7a8494" font-size="9.5" text-anchor="end">
+          <text x="-4" y="153">0</text><text x="-4" y="78">0.5</text><text x="-4" y="3">1.0</text>
+        </g>
+        <line x1="0" y1="75" x2="290" y2="75" stroke="#eef0f4"/>
+        <!-- date -->
+        <rect x="12" y="149" width="22" height="1" fill="#1f5f8b"/><text x="23" y="145" text-anchor="middle" font-size="9">.00</text>
+        <rect x="36" y="96" width="22" height="54" fill="#8fb3cf"/><text x="47" y="92" text-anchor="middle" font-size="9">.36</text>
+        <rect x="60" y="73.5" width="22" height="76.5" fill="#b5532a" opacity=".75"/><text x="71" y="70" text-anchor="middle" font-size="9">.51</text>
+        <text x="47" y="166" text-anchor="middle">date</text>
+        <!-- time -->
+        <rect x="108" y="149" width="22" height="1" fill="#1f5f8b"/><text x="119" y="145" text-anchor="middle" font-size="9">.00</text>
+        <rect x="132" y="97.5" width="22" height="52.5" fill="#8fb3cf"/><text x="143" y="93" text-anchor="middle" font-size="9">.35</text>
+        <rect x="156" y="118.5" width="22" height="31.5" fill="#b5532a" opacity=".75"/><text x="167" y="115" text-anchor="middle" font-size="9">.21</text>
+        <text x="143" y="166" text-anchor="middle">time</text>
+        <!-- isbn -->
+        <rect x="204" y="149" width="22" height="1" fill="#1f5f8b"/><text x="215" y="145" text-anchor="middle" font-size="9">.00</text>
+        <rect x="228" y="37.5" width="22" height="112.5" fill="#8fb3cf"/><text x="239" y="34" text-anchor="middle" font-size="9">.75</text>
+        <rect x="252" y="3" width="22" height="147" fill="#b5532a" opacity=".75"/><text x="263" y="0" text-anchor="middle" font-size="9">.98</text>
+        <text x="239" y="166" text-anchor="middle">isbn</text>
+      </g>
+      <!-- legend -->
+      <g transform="translate(150,205)" font-size="10.5">
+        <rect x="0" y="-9" width="12" height="10" fill="#1f5f8b"/><text x="17" y="0">shape template (no learning)</text>
+        <rect x="185" y="-9" width="12" height="10" fill="#8fb3cf"/><text x="202" y="0">logistic regression (masked)</text>
+        <rect x="370" y="-9" width="12" height="10" fill="#b5532a" opacity=".75"/><text x="387" y="0">character n-gram model</text>
+      </g>
+    </svg>
+    <figcaption>Figure 3. Phase 1 baselines, 30% of rows corrupted, single damage, mean over five seeds. Source: <span class="mono">docs/BASELINES.md</span>, section 3.</figcaption>
+  </figure>
+
+  <p>Main lessons from Phase 1:</p>
+  <ul>
+    <li><strong>Detection on the original benchmark is trivially easy</strong> because of the symbol shortcut: three simple methods score a perfect detection score (F1 = 1.00) everywhere.</li>
+    <li><strong>Exact repair is the hard part.</strong> A corrupted dash is easy to restore (the template knows a dash belongs there); a corrupted digit is not, because any digit is plausible.</li>
+    <li><strong>Alignment matters</strong> once characters are inserted or deleted: on triple damage, the template method still restores 31% / 18% / 6% (date / time / ISBN) while the position-only method drops to 0-3%.</li>
+    <li><strong>Learning methods tend to damage good data.</strong> With about 80 training rows, a perfectly normal digit can look "unlikely" to a model, so it gets "fixed". Logistic regression altered 35-75% of clean rows; the n-gram model up to 98%. This is the failure mode any learned method must control.</li>
+  </ul>
+
+  <div class="term box"><span class="label">Detection scores</span>
+  <p><strong>Precision:</strong> of the rows a method flagged, the share that really were broken. <strong>Recall:</strong> of the broken rows, the share it flagged. <strong>F1:</strong> a single score that combines the two; it reaches 1.00 only when both are perfect.</p></div>
+
+  <h3>7.2 Phase 2: the first TM was a counting table in disguise</h3>
+  <ul>
+    <li>On <strong>date and time</strong> the TM detected every corrupted row with no false alarms (F1 = 1.000 in all 18 test cells). But its flags were identical to the symbol-or-length shortcut on every row.</li>
+    <li>On <strong>ISBN</strong> it failed the detection test in 6 of 9 cells (F1 0.699 at 10% corruption). All 303 false alarms were valid ISBNs ending in the letter <span class="mono">X</span>, a rare but legal check character. This failure had been predicted and declared in advance.</li>
+    <li>42 of the 48 settings produced identical flags on all 270 datasets: the settings barely mattered.</li>
+    <li>Two independent reviews found the TM agreed with a simple per-position counter on <strong>13,500 of 13,500</strong> rows. The "readable rules" it produced were a restatement of a lookup table.</li>
+  </ul>
+  <div class="plain box"><span class="label">In plain words</span>
+  <p>The Phase 2 TM "passed" its detection test, but only in the way the green-ink detector passes. It did not learn anything that counting could not. Recognising this, instead of reporting the pass, is why the phase was closed as a negative result.</p></div>
+</section>
+
+<section>
+  <h3>7.3 Phase 2b: four Tsetlin Machine variants</h3>
+
+  <p><strong>G0: does context help at all?</strong> On the three fixed-width formats, knowing the neighbouring characters adds little or nothing beyond knowing the position. Using logistic regression as the honest measuring stick, the gain from context is small on date (0.09 nats better), absent on time (0.03 worse) and ISBN (0.14 worse). On URL, context helps enormously (about 2.1 nats better). In other words, in date, time and ISBN, the digits are close to random, so beating a counter there is close to impossible by construction.</p>
+
+  <p><strong>G1: guessing hidden characters.</strong> The chart shows how each TM variant compares with logistic regression on the same features, pooled over formats and modes. Bars to the right mean the TM is worse.</p>
+
+  <figure>
+    <svg viewBox="0 0 700 175" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="11">
+      <text x="10" y="14" font-weight="700" font-size="12">Log-loss of each TM minus logistic regression (nats; negative = TM better)</text>
+      <!-- axis: x0=240 is zero, scale 300px = 1.5 nats -> 200 px per nat -->
+      <g transform="translate(0,30)">
+        <line x1="240" y1="0" x2="240" y2="120" stroke="#1d2430" stroke-width="1"/>
+        <g font-size="9.5" fill="#7a8494" text-anchor="middle">
+          <text x="240" y="134">0</text><text x="340" y="134">+0.5</text><text x="440" y="134">+1.0</text><text x="540" y="134">+1.5</text>
+        </g>
+        <line x1="340" y1="0" x2="340" y2="120" stroke="#eef0f4"/>
+        <line x1="440" y1="0" x2="440" y2="120" stroke="#eef0f4"/>
+        <line x1="540" y1="0" x2="540" y2="120" stroke="#eef0f4"/>
+        <text x="230" y="17" text-anchor="end">V1 coalesced TM</text>
+        <rect x="240" y="6" width="16.6" height="16" fill="#1f5f8b"/><text x="262" y="18">+0.083 [+0.068, +0.096]</text>
+        <text x="230" y="47" text-anchor="end">V2 V1 + Helin probabilities</text>
+        <rect x="240" y="36" width="20.8" height="16" fill="#1f5f8b" opacity=".8"/><text x="266" y="48">+0.104 [+0.084, +0.125]</text>
+        <text x="230" y="77" text-anchor="end">V3 convolutional TM</text>
+        <rect x="240" y="66" width="116.6" height="16" fill="#1f5f8b" opacity=".6"/><text x="362" y="78">+0.583 [+0.550, +0.616]</text>
+        <text x="230" y="107" text-anchor="end">V4 graph TM (seed 1 only)</text>
+        <rect x="240" y="96" width="265.8" height="16" fill="#b5532a" opacity=".75"/><text x="511" y="108">+1.329 [+1.292, +1.361]</text>
+      </g>
+    </svg>
+    <figcaption>Figure 4. Masked prediction, pooled over date, time, ISBN and URL, both corruption modes. Brackets are 95% confidence intervals. Source: <span class="mono">docs/VARIANT_RESULTS.md</span>, G1.</figcaption>
+  </figure>
+
+  <p>The best variant, <strong>V1 (coalesced TM)</strong>, sits between the counters and logistic regression:</p>
+  <table>
+    <tr><th>V1 compared with&hellip;</th><th class="n">Difference in log-loss</th><th>Reading</th></tr>
+    <tr><td>Position-only counter (= the Phase 2 TM)</td><td class="n">&minus;0.289 [&minus;0.310, &minus;0.269]</td><td>V1 better overall, but all of the gain comes from URL; tied on date, worse on time and ISBN</td></tr>
+    <tr><td>Witten-Bell back-off counter</td><td class="n">&minus;0.371 [&minus;0.402, &minus;0.340]</td><td>V1 better on every format</td></tr>
+    <tr class="hl"><td>Logistic regression, same features</td><td class="n">+0.083 [+0.068, +0.096]</td><td>V1 slightly worse; stable over three TM seeds (+0.075 to +0.086)</td></tr>
+    <tr><td>Logistic regression on IPv4 + IPv6 (confirmation, settings frozen)</td><td class="n">&minus;0.002 [&minus;0.017, +0.012]</td><td>Tie: better on IPv6, worse on IPv4</td></tr>
+  </table>
+  <p class="caption">Negative numbers mean V1 is better. The registered gate G1 required beating the best counting comparator, which was logistic regression on both development folds. G1 therefore failed for V1, and for V2 and V3. (One of eight V2 cells, time in hard mode, was better, but not supported by top-1 accuracy.)</p>
+
+  <ul>
+    <li><strong>V2</strong> (V1 with the Helin probability layer) guesses exactly like V1 but its probabilities are worse. It gives some correct but unusual characters an extreme "surprise" score, which makes it change good rows during repair.</li>
+    <li><strong>V3</strong> (convolutional) was not competitive at the agreed training budget: on URL its top-1 accuracy was 0.59 against 0.97 for V1.</li>
+    <li><strong>V4</strong> (graph) did not learn within the agreed budget and is recorded as failed. Its best-guess accuracy was 0.09-0.18, below the position-only counter's 0.30-0.57. It ran on a reduced scope because it was very slow, and its confirmation run was abandoned after repeated crashes of the virtual machine it ran in, on the owner's instruction.</li>
+  </ul>
+
+  <p><strong>G2: repair.</strong> The pre-registered repair procedure failed for <em>every</em> method, including the comparators: no setting met the damage limit. One revision was allowed and declared in advance; it failed its own sanity check. The repair numbers below are therefore descriptive only.</p>
+
+  <figure>
+    <svg viewBox="0 0 700 200" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="11">
+      <text x="10" y="14" font-weight="700" font-size="12">Revised repair search, pooled over formats, modes and levels</text>
+      <!-- scale: 0.25 -> 200px => 800 px per unit -->
+      <g transform="translate(0,28)">
+        <g font-size="9.5" fill="#7a8494" text-anchor="middle">
+          <text x="170" y="152">0</text><text x="250" y="152">0.10</text><text x="330" y="152">0.20</text>
+        </g>
+        <line x1="170" y1="0" x2="170" y2="140" stroke="#1d2430"/>
+        <line x1="250" y1="0" x2="250" y2="140" stroke="#eef0f4"/>
+        <line x1="330" y1="0" x2="330" y2="140" stroke="#eef0f4"/>
+        <!-- rows: label, exact (blue), damage (orange) -->
+        <text x="160" y="12" text-anchor="end">shape template</text>
+        <rect x="170" y="2" width="116" height="7" fill="#1f5f8b"/><rect x="170" y="10" width="177.6" height="7" fill="#b5532a" opacity=".75"/>
+        <text x="352" y="16" font-size="9.5">0.145 / 0.222</text>
+        <text x="160" y="32" text-anchor="end">V2 V1 + Helin</text>
+        <rect x="170" y="22" width="84.8" height="7" fill="#1f5f8b"/><rect x="170" y="30" width="85.6" height="7" fill="#b5532a" opacity=".75"/>
+        <text x="262" y="36" font-size="9.5">0.106 / 0.107</text>
+        <text x="160" y="52" text-anchor="end">Witten-Bell counter</text>
+        <rect x="170" y="42" width="29.6" height="7" fill="#1f5f8b"/><rect x="170" y="50" width="4" height="7" fill="#b5532a" opacity=".75"/>
+        <text x="206" y="56" font-size="9.5">0.037 / 0.005</text>
+        <text x="160" y="72" text-anchor="end">V1 coalesced TM</text>
+        <rect x="170" y="62" width="17.6" height="7" fill="#1f5f8b"/><rect x="170" y="70" width="4" height="7" fill="#b5532a" opacity=".75"/>
+        <text x="194" y="76" font-size="9.5">0.022 / 0.005</text>
+        <text x="160" y="92" text-anchor="end">logistic regression</text>
+        <rect x="170" y="82" width="15.2" height="7" fill="#1f5f8b"/><rect x="170" y="90" width="5.6" height="7" fill="#b5532a" opacity=".75"/>
+        <text x="192" y="96" font-size="9.5">0.019 / 0.007</text>
+        <text x="160" y="112" text-anchor="end">position-only counter</text>
+        <text x="176" y="116" font-size="9.5">0.000 / 0.000</text>
+        <text x="160" y="132" text-anchor="end">V3 convolutional TM</text>
+        <text x="176" y="136" font-size="9.5">0.000 / 0.000</text>
+      </g>
+      <g transform="translate(420,60)" font-size="10.5">
+        <rect x="0" y="-9" width="12" height="10" fill="#1f5f8b"/><text x="17" y="0">exact repair (higher is better)</text>
+        <rect x="0" y="9" width="12" height="10" fill="#b5532a" opacity=".75"/><text x="17" y="18">damage (lower is better; limit 0.02)</text>
+        <text x="0" y="45" fill="#4a5566" font-size="10">Doing nothing: 0 / 0, with 70% of rows</text>
+        <text x="0" y="59" fill="#4a5566" font-size="10">correct (the clean ones).</text>
+      </g>
+    </svg>
+    <figcaption>Figure 5. Exact repair and damage on cross-fitted test folds. Source: <span class="mono">docs/VARIANT_RESULTS.md</span>, G2.</figcaption>
+  </figure>
+
+  <ul>
+    <li>The <strong>shape template</strong> (no TM, no learning) still repairs the fixed-width formats best: date 0.41, time 0.30, ISBN 0.24 exact, with damage at most 0.01. Its pooled damage looks high only because on URL it forces every row to the most common length (damage 0.88 there).</li>
+    <li>V2 repairs more rows than V1 but damages about 11% of clean rows, so its overall row accuracy ends up <em>below</em> doing nothing.</li>
+    <li>No method repairs hard-mode corruption or URLs usefully. <strong>Under every reading, the TMs' contribution to exact repair, the project's first metric, is zero.</strong></li>
+  </ul>
+
+  <h3>7.4 Cost</h3>
+  <table>
+    <tr><th>Method</th><th class="n">Time per dataset (train + predict, 5 inner folds)</th><th>Model size</th></tr>
+    <tr><td>Counters (position-only, Witten-Bell)</td><td class="n">0.1 s</td><td>a table</td></tr>
+    <tr><td>Logistic regression</td><td class="n">0.7 s</td><td>a weight matrix</td></tr>
+    <tr><td>V1 coalesced TM (2,000 clauses)</td><td class="n">134 s</td><td>19,449 literals</td></tr>
+    <tr><td>V3 convolutional TM</td><td class="n">315 s</td><td>13,565 literals</td></tr>
+    <tr><td>V4 graph TM (on a GPU)</td><td class="n">407 s</td><td>not extracted</td></tr>
+  </table>
+  <p class="caption">The TMs are roughly 200-600 times slower than logistic regression here, for no accuracy gain on these formats.</p>
+</section>
+
+<!-- ============================ 8. MEANING ============================ -->
+<section>
+  <h2><span class="num">8</span>What the results mean</h2>
+
+  <p>The project's own reading of the results, kept deliberately close to what was measured:</p>
+
+  <h3>What we can say</h3>
+  <ul>
+    <li><strong>On this benchmark, simple structure-aware counting is very hard to beat.</strong> The fixed-width data (date, time, ISBN) was generated with nearly uniform random digits, so once you know "position 5 is a dash", there is almost nothing left to learn. No model can beat counting where there is no extra pattern to find.</li>
+    <li><strong>A Tsetlin Machine can learn more than counting when the data contains context patterns.</strong> V1 beats both counting methods on URL (by a wide margin against the position-only counter, narrowly against Witten-Bell) and ties a standard statistical model (logistic regression) on unseen IPv4/IPv6 data. But it does not beat logistic regression overall.</li>
+    <li><strong>Repair is the bottleneck, for every method.</strong> Even good guessing does not translate into exact repair under the procedures tried, mainly because the search could not keep damage to clean rows low enough.</li>
+    <li><strong>Readable rules are not automatically meaningful rules.</strong> Phase 2's rules were readable, but they restated a lookup table. Readability has to be checked against what the model actually adds.</li>
+  </ul>
+
+  <h3>What we cannot say</h3>
+  <ul>
+    <li>That Tsetlin Machines in general cannot do this. The verdicts apply to the training budget and settings agreed in advance (15 training passes, limited setting grids).</li>
+    <li>That results would hold on real-world data. All formats here are grammar-generated, so the patterns between positions are weak by construction.</li>
+    <li>That a different repair approach (for example, one that learns how corruption typically happens) would also fail. Only one revision of the repair search was allowed.</li>
+  </ul>
+
+  <div class="warn box"><span class="label">One exploratory hint, clearly labelled</span>
+  <p>After the main results were in, V1 was re-run with 60 training passes instead of 15, on a subset of datasets. It became worse on the near-random digit formats (it over-learns noise) but better than logistic regression on URL (&minus;0.092 nats [&minus;0.155, &minus;0.049]), especially on letters. Because this check was decided after seeing the results, and run on one seed only, <strong>no conclusion rests on it</strong>. It only motivates a fresh, pre-registered test on variable-length, letter-rich formats.</p></div>
+
+  <div class="analogy box"><span class="label">Analogy for the whole result</span>
+  <p>We built a very capable pattern-spotter and tested it on a puzzle whose answers are mostly coin flips. It did as well as the simplest method that just remembers which side of the board each piece goes on, and slightly worse than a solid conventional method. Where the puzzle did have real patterns (web addresses), it showed what it can do. The next question is whether to give it a puzzle with more patterns, or to change what counts as winning.</p></div>
+</section>
+
+<!-- ============================ 9. ROADMAP ============================ -->
+<section>
+  <h2><span class="num">9</span>Roadmap and open decisions</h2>
+
+  <h3>The planned phases</h3>
+  <table>
+    <tr><th style="width:24%">Phase</th><th>Goal</th><th style="width:18%">Status</th></tr>
+    <tr><td>0 Harness</td><td>Datasets, metrics, format checker</td><td>complete</td></tr>
+    <tr><td>1 Baselines</td><td>Set the bar with simple methods</td><td>complete</td></tr>
+    <tr><td>2 Signature learner</td><td>First TM, detection only</td><td>closed (negative)</td></tr>
+    <tr><td>2b Variant study</td><td>Four TM variants on masked prediction and repair</td><td>complete (gates failed)</td></tr>
+    <tr><td>3 Locate and repair</td><td>Repair at least as well as the shape template, damage at most 2%</td><td>not started</td></tr>
+    <tr><td>4 Hard mode</td><td>Match the best references on symbol-free corruption</td><td>partly covered by 2b</td></tr>
+    <tr><td>5 Variable-length formats</td><td>IPv4, IPv6, URL with field-aware features; needs its own baseline first</td><td>partly covered by 2b</td></tr>
+    <tr><td>6 Experiments and write-up</td><td>Full grid (6 formats &times; 3 levels &times; 3 rates &times; 5 seeds), ablations, learning curves, cost</td><td>not started</td></tr>
+    <tr><td>Optimisation stage</td><td>Tune and extend the TM to <em>beat</em> baselines; superiority claims only here</td><td>needs its own approval</td></tr>
+  </table>
+
+  <h3>Decisions waiting for the project owner</h3>
+  <p>The variant study ended with four open questions. They are listed as options, not as a plan; none has been decided.</p>
+  <ol>
+    <li><strong>What counts as success.</strong> An earlier decision says phases should first aim to <em>match</em> the best baseline ("match first, improve later"). The owner's stated goal says the TM must <em>beat</em> counting methods and that matching is not success. These conflict; until settled, every comparison reports both.</li>
+    <li><strong>Whether to keep the goal as stated</strong>, given that the fixed-width formats offer almost no context signal for any model to exploit.</li>
+    <li><strong>Whether to test the exploratory hint properly:</strong> a longer-trained coalesced TM on variable-length, letter-rich formats, pre-registered, on fresh data.</li>
+    <li><strong>Which repair formulation to try next</strong>, for example one that models how corruption happens, since the shared edit search failed for all methods.</li>
+  </ol>
+
+  <div class="plain box"><span class="label">In plain words</span>
+  <p>The project has answered its first big question with a "not on this data". The next step is a choice: move to data where patterns exist (for example URL-like formats, or real-world data), redefine success as "match plus readable rules", or rethink how repair is done. Each path is reasonable; the choice belongs to the project owner.</p></div>
+</section>
+
+<!-- ============================ 10. PROCESS ============================ -->
+<section>
+  <h2><span class="num">10</span>How the research was run</h2>
+  <p>Beyond the results, the project is an example of careful research practice. Some habits worth noting:</p>
+  <ul>
+    <li><strong>A decision log.</strong> Every decision (49 so far) is recorded with the reason, the alternatives rejected, and the evidence. Anyone can trace why something was done.</li>
+    <li><strong>Independent reviews.</strong> Key interpretations were checked by independent reviewers. The Phase 1 review re-ran 685 sampled runs; the Phase 2 reviews found the counting-table problem that the implementing session had missed.</li>
+    <li><strong>Rules before results.</strong> Grids, thresholds, comparisons and the hard-mode generator were fixed and committed before any variant was trained. Eleven deviations were logged, each with its timing relative to the results it touches.</li>
+    <li><strong>Disclosures.</strong> Known weaknesses are written into the results: for example, every date, time and ISBN string had been examined before Phase 2 (so there is no untouched test set for those), and two reviewers glimpsed a few IPv4/IPv6 rows before the confirmation run.</li>
+    <li><strong>Honest units of evidence.</strong> All seeds reuse the same 100 originals, so spreads over seeds understate the uncertainty. Statistics are therefore computed over distinct originals, not over runs.</li>
+    <li><strong>Reproducibility.</strong> Every table can be regenerated from scripts in the repository; seeds are fixed. (Exception: the Graph TM's GPU randomness could not be seeded.)</li>
+  </ul>
+
+  <h3>Technology used</h3>
+  <table>
+    <tr><th>Component</th><th>What it is</th></tr>
+    <tr><td>Python 3.12</td><td>Main language; tests run with <span class="mono">pytest</span></td></tr>
+    <tr><td><span class="mono">tmu</span> 0.8.3</td><td>Open-source Tsetlin Machine library (V1, V2, V3)</td></tr>
+    <tr><td>Graph Tsetlin Machine library</td><td>V4, run on an NVIDIA GPU inside Linux on Windows (WSL), with a fix to make it run on a laptop GPU</td></tr>
+    <tr><td>scikit-learn</td><td>Logistic regression and random forest baselines</td></tr>
+    <tr><td>&#946;Max artifact</td><td>Benchmark strings, mutation databases and format checkers</td></tr>
+  </table>
+
+  <p class="small" style="margin-top:10pt">Sources inside the repository: <span class="mono">ROADMAP.md</span>, <span class="mono">docs/BASELINES.md</span>, <span class="mono">docs/PHASE2_RESULTS.md</span>, <span class="mono">docs/VARIANT_STUDY.md</span>, <span class="mono">docs/VARIANT_RESULTS.md</span>, <span class="mono">docs/DECISIONS.md</span>, and the &#946;Max paper included with the data.</p>
+</section>
+<!-- ============================ GLOSSARY ============================ -->
+<section class="newpage">
+  <h2><span class="num">A</span>Glossary</h2>
+  <div class="gloss-cols">
+  <dl class="gloss">
+    <dt>Ablation</dt><dd>Removing one part of a method to see how much that part contributes.</dd>
+    <dt>Alignment</dt><dd>Lining up a row against a template so that inserted or deleted characters do not shift everything after them.</dd>
+    <dt>Baseline</dt><dd>A simpler method that a new method must be compared with.</dd>
+    <dt>Bootstrap / confidence interval</dt><dd>Re-computing a result many times on resampled data to get a range (here 95%) for the true value. If the range for a difference excludes zero, the difference is unlikely to be chance.</dd>
+    <dt>Calibration</dt><dd>Whether a model's confidence matches reality: when it says "70% sure", it should be right about 70% of the time.</dd>
+    <dt>Class sum</dt><dd>A Tsetlin Machine's vote total for one possible answer.</dd>
+    <dt>Clause</dt><dd>One AND-rule in a Tsetlin Machine, built from a few literals.</dd>
+    <dt>Context</dt><dd>The characters and facts around a position (neighbours, distance from the ends, field).</dd>
+    <dt>Corruption level</dt><dd>Single, double or triple: one, two or three changes to a row.</dd>
+    <dt>Corruption rate (p)</dt><dd>The share of rows in a dataset that are corrupted (10%, 30%, 50%).</dd>
+    <dt>Cross-fitting</dt><dd>Choose settings on one half of the data, score on the other, then swap halves.</dd>
+    <dt>Damage rate</dt><dd>Share of clean rows that a method changed. Must stay at or below 2%.</dd>
+    <dt>Detection</dt><dd>Deciding which rows are corrupted.</dd>
+    <dt>Epoch</dt><dd>One full pass over the training data.</dd>
+    <dt>Exact repair</dt><dd>Share of corrupted rows restored to exactly the original string. The project's main score.</dd>
+    <dt>F1, precision, recall</dt><dd>Precision: of flagged rows, how many were really bad. Recall: of bad rows, how many were flagged. F1 combines both.</dd>
+    <dt>Fold</dt><dd>One part of a data split. "Out-of-fold" means judged by a model that did not see that part.</dd>
+    <dt>Gate</dt><dd>A pass/fail test, fixed in advance, that a phase must meet.</dd>
+    <dt>Hard mode</dt><dd>The project's own corruption that uses only characters already found in clean data, so the symbol shortcut cannot work.</dd>
+    <dt>Hyperparameter</dt><dd>A setting chosen before training (number of clauses, training passes).</dd>
+    <dt>Literal</dt><dd>A yes/no fact, or its negation, used inside a clause.</dd>
+    <dt>Log-loss (nats)</dt><dd>Average "surprise" of a model at the true answer. Lower is better.</dd>
+    <dt>Logistic regression</dt><dd>A standard statistical model that weighs each input fact and turns the total into probabilities.</dd>
+    <dt>Masked prediction</dt><dd>Hide one character and guess it from its context: a fill-in-the-blank test.</dd>
+    <dt>Non-inferiority</dt><dd>"Not worse by more than a set margin" (0.05 here).</dd>
+    <dt>Pre-registration</dt><dd>Writing down the experiment's rules before running it.</dd>
+    <dt>Seed</dt><dd>Starting value for a random process, so it can be repeated exactly.</dd>
+    <dt>Shape template</dt><dd>A baseline that builds the majority shape (such as <span class="mono">dddd-dd-dd</span>) and repairs rows by aligning them to it.</dd>
+    <dt>Shortcut probe</dt><dd>A deliberately dumb rule (such as "contains a strange symbol") used to check whether a test can be passed without real understanding.</dd>
+    <dt>Signature</dt><dd>The learned description of a format.</dd>
+    <dt>Superiority</dt><dd>"Better, with a 95% range that excludes zero".</dd>
+    <dt>Top-1 accuracy</dt><dd>How often a model's single best guess is correct.</dd>
+    <dt>Tsetlin Machine (TM)</dt><dd>A machine learning model that learns AND-rules which vote on an answer; readable by design.</dd>
+    <dt>Witten-Bell back-off</dt><dd>A counting method that uses a detailed context when it has seen it often enough and falls back to simpler contexts otherwise.</dd>
+  </dl>
+  </div>
+
+
+</section>
+
+</body>
+</html>
