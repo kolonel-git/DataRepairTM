@@ -573,6 +573,19 @@ Model attribution follows `docs/MODEL_POLICY.md`. Unless stated, work was done b
   `splits/split_fresh_v1.json`.
 - **Status:** accepted.
 
+### D-052 Fresh-format test outcome: Fail
+- **Decision:** record the pre-registered label Fail; apply the stop rule. No decision on the
+  project's next step is taken here (owner).
+- **Why:** TM minus logistic regression is -0.102 [-0.186, -0.029] on json_small and
+  +0.075 [+0.024, +0.125] on tinyc; a *worse* verdict on one eligible format is a Fail.
+- **Alternatives rejected:** reading the pooled tie or the json_small win as support; re-running
+  with other settings.
+- **Evidence:** `docs/FRESH_FORMAT_RESULTS.md`; 324 task records, checksums listed there.
+- **Consequences / risks:** the superiority goal is not shown for V1 on fresh formats. dot, ini,
+  lisp and obj stay reserved; any follow-up needs a new pre-registration and owner approval.
+- **Code:** `scripts/fresh_report.py`.
+- **Status:** accepted.
+
 ---
 
 ## C. Pending and planned decisions
