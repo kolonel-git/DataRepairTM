@@ -643,6 +643,19 @@ Model attribution follows `docs/MODEL_POLICY.md`. Unless stated, work was done b
 - **Code:** `variants/phase3.py`, `scripts/phase3_report.py`, `docs/PHASE3_STUDY.md`.
 - **Status:** accepted.
 
+### D-056 Phase 3 gate S and reference, recorded before any full TM run
+- **Result:** the reference on both dev folds is `wb_counter|A+T|1` (dev `repair_exact` 0.084 and
+  0.094, damage 0.009 and 0.006, DB). Gate S: A+T passes on both folds; A fails (too few repairs);
+  B fails (damage 0.10, although it repairs more, about 0.23-0.24). The TM runs in all three
+  pipelines and is selectable in A+T.
+- **Records:** `results/phase3/gate.md`; SHA-256 of the comparator records:
+  modal `971c378c18cc8258d47ee98647fcc685cd07aeb40cc2c526a40333e0449d471c`,
+  wb_counter `7d10471e0308c2fe5e79a815c5be8dea1ab62d4803a089b5b180f2d1b5944253`,
+  logreg `d5f78234837bce9047262edcf8ae8da5a3b0e26aaf9ea0e4e6c8484bbef15d40`.
+- **Pilot (time only):** two TM datasets, fit 60-85 s and repair 2 s each, so the compute cut does
+  not apply. The pilot's records are kept and reused (seeded, identical to a rerun).
+- **Status:** recorded; no setting changes follow.
+
 ---
 
 ## C. Pending and planned decisions
