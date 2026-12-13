@@ -700,6 +700,16 @@ Model attribution follows `docs/MODEL_POLICY.md`. Unless stated, work was done b
   judgement, not computed).
 - **Status:** pending owner approval
 
+### D-061 Calibration test frozen; run approved up to Stage 1 (user)
+- **Date:** 2026-12-13
+- **Decision:** the owner approved running `docs/CALIBRATION_STUDY.md` up to Stage 1 with: the
+  reserved formats left unused; only M1 and M2 selectable; the 100-system reference pool with
+  comparators calibrated too; a stop before Stage 2. Design and code frozen in this commit after an
+  independent pre-freeze review (no blocking findings; its should-fix items applied).
+- **Clarified before the freeze:** the borrowed damage model uses `logreg` under the same
+  calibration method; a fold with no pipeline passing gate S counts as Fail (dev).
+- **Status:** accepted
+
 ---
 
 ## C. Pending and planned decisions

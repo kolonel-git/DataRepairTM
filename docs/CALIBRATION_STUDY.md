@@ -1,9 +1,8 @@
-# Calibration test (Phase 3 follow-up): draft pre-registration
+# Calibration test (Phase 3 follow-up): pre-registration
 
-Status: **DRAFT, not frozen, not approved to run.** The owner approved designing this test, not
-running it. Nothing in this file has been run. The draft becomes a pre-registration only when the
-owner approves it, the open decisions at the end are settled, and the file is committed together
-with the code and tests under "Code changes". The draft is recorded as D-060.
+Status: **frozen 2026-12-13** (D-061). The owner approved running it up to and including Stage 1,
+with the four recommendations under "Open decisions". Stage 2 is not approved. The design and code
+were committed together before any calibrated run on study data. Recorded first as a draft (D-060).
 
 ## Question in one paragraph
 
@@ -142,7 +141,8 @@ model.
 
 **Disclosed second-order effect.** The damage model for fold k is fitted on the other folds'
 candidate sets, which were built under those folds' calibrations, and those calibrations saw fold
-k's rows. This is the same kind of effect as the one disclosed in Phase 3.
+k's rows. This is the same kind of effect as the one disclosed in Phase 3. Likewise, the
+models that score the other folds' rows were trained on fold k's (unlabelled) rows.
 
 **Grids (fixed a priori).**
 - `TAU_GRID` = {2^(j/4) : j = -14, ..., 8}, from 0.088 to 4 (23 values).
@@ -181,12 +181,14 @@ terms g) change.
 
 - **Subset.** DB, single level, p = 0.3, seeds 1-3, six formats. That is 18 datasets per fold,
   and each fold is read on its own.
-- **Code check first.** M0 runs on the subset for all four scorers and must reproduce the stored
+- **Code check first** (`calib_report.py --code-check`; on failure `results/calib/` is deleted
+  before any rerun). M0 runs on the subset for all four scorers and must reproduce the stored
   Phase 3 paths and damage-model parameters exactly. If it does not, fix the code. That is not a
   result.
 - **Runs.** Every scorer under M0, M1, M2, tau 0.5 and tau 0.25. In addition, `cotm` under M0, M1
   and M2 with the **borrowed damage model**: theta fitted by the unchanged EM on `logreg`'s
-  candidate sets for the same inner folds (label-free), used with the TM's terms g.
+  candidate sets for the same inner folds under the same calibration method (label-free), used
+  with the TM's terms g.
 - **Reported per fold, for each scorer and variant:**
   - the fitted tau and eps;
   - the mean surprisal at clean and at damaged characters;
@@ -224,7 +226,8 @@ terms g) change.
     systems).
 - **Gate S** is recomputed as in Phase 3, against the new reference.
 - **Stop rule S1, per fold f, before any cross-fitted number is computed.** The TM system chosen
-  on fold f, evaluated on fold f in DB mode, must at the single level have:
+  on fold f, evaluated on fold f in DB mode, must at the single level have the following (a fold in which no pipeline
+  passes gate S has no TM system and also counts as Fail (dev)):
   - `repair_exact` >= R_f - 0.05, and
   - damage <= max(0.01, D_f),
 
@@ -325,7 +328,7 @@ Run only if S1 passes on both folds and the owner approves it (open decision 4).
      case with heavy injection of random characters;
    - no row's calibration was fitted on its own inner fold;
    - selection never reads cross-fitted records in `--dev-only` (`check_fold`);
-   - every label is produced (synthetic records);
+   - the dev report's pass and fail paths (Phase 3's labels are tested in `test_phase3.py`);
    - existing tests are unchanged.
 
 ## Open decisions for the owner (at most four)
@@ -354,4 +357,4 @@ Run only if S1 passes on both folds and the owner approves it (open decision 4).
 
 ## Deviations
 
-None. This is a draft.
+None.
