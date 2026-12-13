@@ -686,6 +686,20 @@ Model attribution follows `docs/MODEL_POLICY.md`. Unless stated, work was done b
   (V1, one seed, frozen temperature; DB test folds).
 - **Alternatives rejected:** disclosing the flaw without rerunning (leaves known-wrong figures).
 
+### D-060 Calibration test drafted (design only)
+- **Date:** 2026-12-13
+- **Decision:** the owner asked for a calibration test to be designed. A draft is in
+  `docs/CALIBRATION_STUDY.md` (drafted by an Opus subagent, checked against code and stored
+  results). It is not frozen and not approved to run.
+- **Why:** the post hoc reading of the Phase 3 failure (TM probabilities too flat) is untested. The
+  draft separates it from a damage-model fitting failure with dev-only gates before any full run.
+- **Alternatives rejected:** running a temperature sweep directly (tuning on seen data with no
+  stop rule); spending dot, ini, lisp, obj now (hard mode only, at the floor).
+- **Consequences / risks:** all six formats and both folds have been seen, so any result is
+  exploratory and cannot change D-057. Estimated chance of reaching Match is low (10-15%, a
+  judgement, not computed).
+- **Status:** pending owner approval
+
 ---
 
 ## C. Pending and planned decisions
