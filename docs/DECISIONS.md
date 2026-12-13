@@ -544,6 +544,24 @@ Model attribution follows `docs/MODEL_POLICY.md`. Unless stated, work was done b
   data; which repair formulation to pre-register next; D-033.
 - **Status:** recorded; decisions pending.
 
+### D-050 Fresh-format test of the coalesced TM designed (Phase 2c)
+- **Decision (user, 2026-12-13):** "Yes, design it", answering whether to design a test of the
+  longer-trained coalesced TM on the unused JSON and tiny-C samples with "the TM must beat
+  counting" as the goal. Superiority therefore governs this test. D-033 is not withdrawn for the
+  other phases. Using `json_small_data` and `tinyc_data` is an exception to the ROADMAP "No new
+  data" assumption and to the artifact-DB ground-truth convention (file content is the truth).
+  Running the test is not yet approved.
+- **Why:** the fixed-width formats carry almost no context signal; the exploratory url result
+  (deviation 9) needs a pre-registered test on data not used to suggest it.
+- **Alternatives rejected:** starting Phase 3 (repair failed for every method); switching to
+  "match plus rules" now; dropping logistic regression from the comparators after seeing results.
+- **Evidence:** `docs/VARIANT_RESULTS.md`; design drafted by an Opus subagent and checked against
+  the runner, scorer heads, split and generator code. No method has been run on the new formats.
+- **Consequences / risks:** 60 epochs is post hoc; a pass covers formats like these only and says
+  nothing about repair; json_small may be too small for 60 epochs.
+- **Code:** `docs/FRESH_FORMAT_STUDY.md`; code changes listed there are not written yet.
+- **Status:** accepted (design); run pending approval.
+
 ---
 
 ## C. Pending and planned decisions
