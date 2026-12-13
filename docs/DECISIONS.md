@@ -710,6 +710,18 @@ Model attribution follows `docs/MODEL_POLICY.md`. Unless stated, work was done b
   calibration method; a fold with no pipeline passing gate S counts as Fail (dev).
 - **Status:** accepted
 
+### D-062 Calibration test outcome: Fail (Stage 0), exploratory
+- **Date:** 2026-12-13
+- **Decision:** stop. Stage 1 and Stage 2 are not run; nothing is retuned.
+- **Evidence:** fold A passed the gate (0.103 against 0.094 needed), fold B did not (0.071 against
+  0.125). `docs/CALIBRATION_RESULTS.md`.
+- **Consequences / risks:** label-free temperature calibration, as defined here, does not close the
+  gap. Fixed sharpening (tau 0.5 and 0.25, set in advance, not selectable) repairs more in a
+  diagnostic, shown at its best threshold by dev labels; it also lifts `logreg`, which stays ahead.
+  Closest pre-registered reading: sharpness matters, no label-free calibration finds it. Pursuing it
+  would need a new pre-registration and owner approval.
+- **Status:** accepted
+
 ---
 
 ## C. Pending and planned decisions

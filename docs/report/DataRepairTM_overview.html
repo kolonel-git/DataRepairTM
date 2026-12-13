@@ -137,7 +137,7 @@
   </div>
 
   <div class="meta">
-    Project status as of 13 December 2026 &middot; Phases 0, 1, 2, 2b and 2c complete &middot; Phase 3 (repair) closed: fail &middot; next step awaits the owner.<br>
+    Project status as of 13 December 2026 &middot; Phases 0, 1, 2, 2b and 2c complete &middot; Phase 3 (repair) closed: fail &middot; calibration follow-up stopped at its first check &middot; next step awaits the owner.<br>
     Every number in this document is copied from the project's own result files and decision log (<span class="mono">docs/</span> in the repository).
   </div>
 </div>
@@ -326,7 +326,7 @@
   </figure>
 
   <div class="analogy box"><span class="label">Analogy</span>
-  <p>Think of a panel of judges, each holding a small checklist ("Is the left neighbour a digit? Is the next character a dash?"). A judge raises a card for an answer only if every item on their checklist is ticked. The answer with the most cards wins. Training is the process of deciding what goes on each judge's checklist, one small nudge at a time. Because the checklists are written in plain language, each one can be read, although a decision may rest on the votes of very many judges (Section 7.7).</p></div>
+  <p>Think of a panel of judges, each holding a small checklist ("Is the left neighbour a digit? Is the next character a dash?"). A judge raises a card for an answer only if every item on their checklist is ticked. The answer with the most cards wins. Training is the process of deciding what goes on each judge's checklist, one small nudge at a time. Because the checklists are written in plain language, each one can be read, although a decision may rest on the votes of very many judges (Section 7.8).</p></div>
 
   <div class="term box"><span class="label">TM vocabulary used later</span>
   <ul>
@@ -462,7 +462,7 @@
     <div class="step neg"><span class="t">Phase 2c: Fresh-format test</span><span class="tag neg">complete: fail</span>
       <p>A longer-trained TM against the best comparator on two formats never used before (JSON records, tiny C programs). One win, one loss (Section 7.5).</p></div>
     <div class="step neg"><span class="t">Phase 3: Locate and repair</span><span class="tag neg">closed: fail</span>
-      <p>Two repair methods and their combination, run with the TM and with three simple guessing models on all six formats. Pre-registered and run once. Results in Section 7.6, a follow-up look at the TM's rules in Section 7.7.</p></div>
+      <p>Two repair methods and their combination, run with the TM and with three simple guessing models on all six formats. Pre-registered and run once. Results in Section 7.6, follow-ups in Sections 7.7 and 7.8.</p></div>
     <div class="step open"><span class="t">Phases 4-6 and optimisation</span><span class="tag next">awaiting decision</span>
       <p>Hard-mode evaluation, variable-length formats, full experiment grid and write-up. Not started; each needs the owner's approval.</p></div>
   </div>
@@ -714,13 +714,19 @@
     <li><strong>The bar itself was low.</strong> The best system without a TM repaired 9% of corrupted rows overall. Even a template learned from perfectly clean rows reached only 14% to 46% per format (all damage levels together).</li>
     <li><strong>The plain shape template still repairs the most on fixed-width formats</strong> (date, time, ISBN): 30% of corrupted rows, with 0.6% of clean rows damaged. It could not serve as the bar because on web addresses it damages most clean rows.</li>
     <li><strong>When the second method was used, the guessing model hardly mattered:</strong> all four, and the template alone, came within about 2 points of each other on the tuning data, and up to 3 points above the template alone.</li>
-    <li><strong>A likely reason, examined after the verdict and not tested:</strong> the TM is much less surprised by a damaged character than the other models are. Units of surprise on damaged characters: TM 4.5, logistic regression 7.3, back-off counter 9.3. On clean characters: TM 1.6, regression 1.5, counter 1.9. If that is the cause, an edit rarely looks worth its cost. This was looked at on 180 rows of one setting. The TM still ranks the damaged position among its three most surprising in 159 of 180 rows checked.</li>
+    <li><strong>A likely reason, examined after the verdict (partly tested later, Section 7.7):</strong> the TM is much less surprised by a damaged character than the other models are. Units of surprise on damaged characters: TM 4.5, logistic regression 7.3, back-off counter 9.3. On clean characters: TM 1.6, regression 1.5, counter 1.9. If that is the cause, an edit rarely looks worth its cost. This was looked at on 180 rows of one setting. The TM still ranks the damaged position among its three most surprising in 159 of 180 rows checked.</li>
   </ul>
   <p class="caption">Source: <span class="mono">docs/PHASE3_RESULTS.md</span>. Table: original corruption, test half, all formats, corruption rates and data seeds together. One TM random seed; all six formats had been seen before.</p>
 </section>
 
 <section>
-  <h3>7.7 Can the TM's rules be read?</h3>
+  <h3>7.7 Follow-up: does adjusting the TM's confidence help?</h3>
+  <p>After Phase 3, one explanation was tested: the TM might not be sure enough that a wrong character is wrong. Its confidence was re-scaled using only the unlabelled data, damaged rows included. The rules were fixed first, including a quick check on a small part of the tuning data that could stop the test. With that adjustment the TM did start repairing (up to 10% and 7% of corrupted rows on the two tuning halves, against 0% before), but the check required 9% and 13%. It passed on one half and failed on the other, so <strong>the test stopped there</strong>. A much stronger fixed adjustment, tried only as a diagnostic and shown at its best setting judged by the answers, did better, but it also helped the statistical model, which stayed ahead. This data had all been seen before, so the result is exploratory either way.</p>
+  <p class="caption">Source: <span class="mono">docs/CALIBRATION_RESULTS.md</span>.</p>
+</section>
+
+<section>
+  <h3>7.8 Can the TM's rules be read?</h3>
   <p>A descriptive study, with its method written down before any rule was opened. The trained model holds one shared set of 2,000 rules; each rule votes for every possible character with its own strength. About 1,900 rules are non-empty. The question was whether the few heaviest rules could stand in for the whole model.</p>
   <table>
     <tr><th>Format</th><th class="n">Typical rule length</th><th class="n">Share of "is not" conditions</th><th class="n">Agreement with full model using 128 heaviest rules per character</th></tr>
@@ -745,15 +751,15 @@
   <ul>
     <li><strong>On this benchmark, simple structure-aware counting is very hard to beat.</strong> The fixed-width data (date, time, ISBN) was generated with nearly uniform random digits, so once you know "position 5 is a dash", there is almost nothing left to learn. No model can beat counting where there is no extra pattern to find.</li>
     <li><strong>A Tsetlin Machine can learn more than counting when the data contains context patterns.</strong> V1 beats both counting methods on URL (by a wide margin against the position-only counter, narrowly against Witten-Bell) and ties a standard statistical model (logistic regression) on unseen IPv4/IPv6 data. But it does not beat logistic regression overall, and on two new formats it won one and lost one.</li>
-    <li><strong>Repair is the bottleneck.</strong> Good guessing did not translate into exact repair under the procedures tried. In Phase 2b the search could not keep damage to clean rows low enough; in Phase 3 the TM system damaged nothing but also repaired nothing.</li>
-    <li><strong>Readable rules are not automatically meaningful rules.</strong> Phase 2's rules were readable, but they restated a lookup table. Readability has to be checked against what the model actually adds. The later coalesced TM adds more than a lookup table on some formats, but it did not reach the 95% agreement bar that the rule study borrowed from Phase 2 (Section 7.7).</li>
+    <li><strong>Repair is the bottleneck.</strong> Good guessing did not translate into exact repair under the procedures tried. In Phase 2b the search could not keep damage to clean rows low enough; in Phase 3 the TM system damaged nothing but also repaired nothing. A label-free calibration follow-up made it repair some rows, not enough.</li>
+    <li><strong>Readable rules are not automatically meaningful rules.</strong> Phase 2's rules were readable, but they restated a lookup table. Readability has to be checked against what the model actually adds. The later coalesced TM adds more than a lookup table on some formats, but it did not reach the 95% agreement bar that the rule study borrowed from Phase 2 (Section 7.8).</li>
   </ul>
 
   <h3>What we cannot say</h3>
   <ul>
     <li>That Tsetlin Machines in general cannot do this. The verdicts apply to the training budget and settings agreed in advance (15 training passes, limited setting grids).</li>
     <li>That results would hold on real-world data. All formats here are grammar-generated, so the patterns between positions are weak by construction.</li>
-    <li>That no TM-based repair can work. Phase 3 tried one seed and one setting for turning TM votes into probabilities, with no calibration step. The explanation for the missing edits was found afterwards and has not been tested.</li>
+    <li>That no TM-based repair can work. Phase 3 tried one seed and one setting for turning TM votes into probabilities, with no calibration step. A follow-up with two label-free calibrations (Section 7.7) made the TM repair some rows but stopped at its first check; a stronger fixed sharpening, tried only as a diagnostic, did more and was not tested as a method.</li>
   </ul>
 
   <div class="warn box"><span class="label">One exploratory hint, clearly labelled</span>
@@ -783,10 +789,10 @@
   </table>
 
   <h3>The current step</h3>
-  <p>Phase 3 is closed as a fail and the rule study is done. No setting was changed after the test results were seen, and no new phase has been started. The next step is the owner's decision.</p>
+  <p>Phase 3 is closed as a fail, the rule study is done, and a follow-up calibration test stopped at its first check. No setting was changed after the test results were seen, and no new phase has been started. The next step is the owner's decision.</p>
 
   <div class="plain box"><span class="label">In plain words</span>
-  <p>On guessing hidden characters, the Tsetlin Machine beats simple counting where there is something to learn but not reliably a standard statistical model (the fresh test covered two formats, a longer-trained model and the same input facts for both). On repairing broken rows, the first pre-registered attempt failed.</p></div>
+  <p>On guessing hidden characters, the Tsetlin Machine beats simple counting where there is something to learn but not reliably a standard statistical model (the fresh test covered two formats, a longer-trained model and the same input facts for both). On repairing broken rows, the first pre-registered attempt failed, and so did a follow-up that adjusted the model's confidence.</p></div>
 </section>
 
 <!-- ============================ 10. PROCESS ============================ -->
@@ -794,7 +800,7 @@
   <h2><span class="num">10</span>How the research was run</h2>
   <p>Beyond the results, the project is an example of careful research practice. Some habits worth noting:</p>
   <ul>
-    <li><strong>A decision log.</strong> Every decision (59 so far) is recorded with the reason, the alternatives rejected, and the evidence. Anyone can trace why something was done.</li>
+    <li><strong>A decision log.</strong> Every decision (62 so far) is recorded with the reason, the alternatives rejected, and the evidence. Anyone can trace why something was done.</li>
     <li><strong>Independent reviews.</strong> Key interpretations were checked by independent reviewers. The Phase 1 review re-ran 685 sampled runs; the Phase 2 reviews found the counting-table problem that the implementing session had missed.</li>
     <li><strong>Rules before results.</strong> Grids, thresholds, comparisons and the hard-mode generator were fixed and committed before any variant was trained. In the variant study, eleven deviations were logged, each with its timing relative to the results it touches.</li>
     <li><strong>Disclosures.</strong> Known weaknesses are written into the results: for example, every date, time and ISBN string had been examined before Phase 2 (so there is no untouched test set for those), and two reviewers glimpsed a few IPv4/IPv6 rows before the confirmation run.</li>
@@ -812,7 +818,7 @@
     <tr><td>&#946;Max artifact</td><td>Benchmark strings, mutation databases and format checkers</td></tr>
   </table>
 
-  <p class="small" style="margin-top:10pt">Sources inside the repository: <span class="mono">ROADMAP.md</span>, <span class="mono">docs/BASELINES.md</span>, <span class="mono">docs/PHASE2_RESULTS.md</span>, <span class="mono">docs/VARIANT_STUDY.md</span>, <span class="mono">docs/VARIANT_RESULTS.md</span>, <span class="mono">docs/FRESH_FORMAT_RESULTS.md</span>, <span class="mono">docs/PHASE3_STUDY.md</span>, <span class="mono">docs/PHASE3_RESULTS.md</span>, <span class="mono">docs/RULE_STUDY.md</span>, <span class="mono">docs/DECISIONS.md</span>, and the &#946;Max paper included with the data.</p>
+  <p class="small" style="margin-top:10pt">Sources inside the repository: <span class="mono">ROADMAP.md</span>, <span class="mono">docs/BASELINES.md</span>, <span class="mono">docs/PHASE2_RESULTS.md</span>, <span class="mono">docs/VARIANT_STUDY.md</span>, <span class="mono">docs/VARIANT_RESULTS.md</span>, <span class="mono">docs/FRESH_FORMAT_RESULTS.md</span>, <span class="mono">docs/PHASE3_STUDY.md</span>, <span class="mono">docs/PHASE3_RESULTS.md</span>, <span class="mono">docs/RULE_STUDY.md</span>, <span class="mono">docs/CALIBRATION_RESULTS.md</span>, <span class="mono">docs/DECISIONS.md</span>, and the &#946;Max paper included with the data.</p>
 </section>
 <!-- ============================ GLOSSARY ============================ -->
 <section class="newpage">
