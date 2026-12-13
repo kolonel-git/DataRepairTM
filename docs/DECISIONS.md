@@ -605,6 +605,44 @@ Model attribution follows `docs/MODEL_POLICY.md`. Unless stated, work was done b
 - **Code:** to be listed in the Phase 3 design.
 - **Status:** accepted.
 
+### D-054 Phase 3 design frozen
+- **Decision:** `docs/PHASE3_STUDY.md` as pre-registered. Taken under "decide, log, continue"
+  (D-053), the owner may veto: (1) three pipelines, A, A+T and B, because alignment has no
+  TM-alone form; (2) DB is the primary mode, hard mode gets its own secondary label; (3) a new
+  variable-length template for url, ipv4, ipv6; (4) the primary reference is the best non-TM
+  system, stricter than the ROADMAP's "match the template" (kept as secondary); (5) thresholds are
+  chosen with dev-fold labels, the damage model is label-free; (6) ipv4 and ipv6 stop being
+  confirmation formats, so none is held back; (7) a floor flag for levels where the reference is
+  below 0.05; (8) the 0.01 dev damage limit is kept with its registered fallback; (9) the TM runs
+  in all three pipelines once any passes the gate; (10) rates 0.1, 0.3, 0.5, cut to 0.3 only if
+  the pilot projects more than 7 wall-hours.
+- **Why:** see the study file, "Scope conflicts".
+- **Alternatives rejected:** a full 2 x 2 design; template alone as the only reference.
+- **Evidence:** drafted by an Opus subagent; one likelihood-ratio term for insertions and
+  deletions corrected before the freeze.
+- **Consequences / risks:** no unseen format; repair variance over TM seeds is not measured.
+- **Code:** listed in the study file.
+- **Status:** accepted.
+
+### D-055 Phase 3 damage model and gate corrected before the freeze
+- **Decision:** (1) pipeline A's noise model was redesigned: marginalised substitution and
+  insertion terms, one rescored neighbour for indels, damage rates per character. (2) Gate S is
+  computed per dev fold, not pooled. Both before any repair method had run on project data; taken
+  under "decide, log, continue" (D-053).
+- **Why:** the Opus pre-freeze review showed that, on made-up clean strings, EM drove the damage
+  rates to 1 and pipeline A edited every row at every threshold. The pooled gate let test-fold
+  comparator results affect which pipelines a TM choice could use.
+- **Alternatives rejected:** freezing as written (the TM-alone arm would have been degenerate);
+  dividing rates by candidate count only (still collapsed); whole-row rescoring (counts length
+  once per position).
+- **Evidence:** synthetic strings only; regression test
+  `test_channel_does_not_collapse_on_clean_data`. Full test suite passes.
+- **Consequences / risks:** `wb_counter` is overconfident out of fold and still edits many clean
+  rows at low thresholds; only the dev-selected threshold guards this. No calibration constant
+  was added.
+- **Code:** `variants/phase3.py`, `scripts/phase3_report.py`, `docs/PHASE3_STUDY.md`.
+- **Status:** accepted.
+
 ---
 
 ## C. Pending and planned decisions

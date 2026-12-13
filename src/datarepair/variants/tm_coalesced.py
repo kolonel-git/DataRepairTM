@@ -92,3 +92,32 @@ register("cotm", Coalesced, [
 # Exploratory, post hoc (VARIANT_STUDY deviation 9): the selected V1 configuration trained four
 # times longer. Not part of any selection or gate.
 register("cotm_e60", Coalesced, [{"clauses": 2000, "maxlit": 32, "seed": 1, "epochs": 60}])
+
+
+def save_pool(pool: ClausePool, path) -> None:
+    """Cache a trained pool: bit-packed include masks and integer weights."""
+    np.savez_compressed(
+        path, pos=np.packbits(pool.pos.astype(bool), axis=None),
+        neg=np.packbits(pool.neg.astype(bool), axis=None), shape=np.array(pool.pos.shape),
+        nonempty=pool.nonempty, w=pool.w.astype(np.int32),
+    )
+
+
+def load_pool(path) -> ClausePool:
+    with np.load(path) as z:
+        shape = tuple(int(v) for v in z["shape"])
+        size = shape[0] * shape[1]
+        pool = ClausePool.__new__(ClausePool)
+        pool.pos = np.unpackbits(z["pos"])[:size].reshape(shape).astype(np.float32)
+        pool.neg = np.unpackbits(z["neg"])[:size].reshape(shape).astype(np.float32)
+        pool.nonempty = z["nonempty"]
+        pool.w = z["w"].astype(np.float32)
+    return pool
+
+
+def scorer_from_pool(alphabet, params: dict, pool: ClausePool) -> Coalesced:
+    """A `Coalesced` scorer that predicts from a cached pool (no TM object, no refit)."""
+    sc = Coalesced(alphabet, **params)
+    sc.T = params["clauses"] // 5
+    sc.pool = pool
+    return sc
