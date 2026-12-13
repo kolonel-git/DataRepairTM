@@ -49,7 +49,8 @@ def load(folder: Path, name: str, want: set[str]) -> list[dict]:
         scorer, rest = "wb_counter", rest[1:]
     donor = name.split("_from-")[1] if "_from-" in name else None
     for rec in have.values():
-        if (rec["scorer"], rec["calib"], rec.get("channel_from")) != (scorer, rest[0], donor):
+        got = (rec["scorer"], rec.get("calib"), rec.get("channel_from"))
+        if got != (scorer, rest[0] if rest else None, donor):  # Phase 3 records have no variant
             raise ValueError(f"{name}: record of another run ({dataset_key(rec)})")
     if set(have) != want:
         raise ValueError(f"{name}: {len(want - set(have))} datasets missing")

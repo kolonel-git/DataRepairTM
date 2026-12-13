@@ -357,4 +357,6 @@ Run only if S1 passes on both folds and the owner approves it (open decision 4).
 
 ## Deviations
 
-None.
+1. 2026-12-13, after the freeze, before any calibrated run: `calib_report.load` raised `KeyError`
+   on Phase 3 records (no `calib` field), a bug from the last review fix. Fixed and tested; report
+   code only, no record changed.

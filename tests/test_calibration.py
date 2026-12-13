@@ -1,5 +1,6 @@
 """Calibration test (docs/CALIBRATION_STUDY.md)."""
 
+import json
 import sys
 from pathlib import Path
 
@@ -150,6 +151,24 @@ def test_stage2_refuses_after_a_failed_stop_rule(monkeypatch):
     monkeypatch.setattr(cal, "stop_rule_s1", lambda *a: {"A": {"pass": False}})
     with pytest.raises(SystemExit):
         cal.stage2({})
+
+
+@pytest.mark.parametrize(("name", "extra"), [
+    ("wb_counter", {}),
+    ("wb_counter_M0", {"calib": "M0"}),
+    ("cotm_M1_from-logreg", {"calib": "M1", "channel_from": "logreg"}),
+])
+def test_load_checks_what_a_record_is(tmp_path, name, extra):
+    scorer = "cotm" if name.startswith("cotm") else "wb_counter"
+    rec = {k: TASK[k] for k in ("mode", "fmt", "level", "rate", "seed", "fold")}
+    rec |= {"scorer": scorer, **extra}
+    (tmp_path / f"repair_{name}.jsonl").write_text(json.dumps(rec) + "\n", encoding="utf-8")
+    want = {run.dataset_key(rec)}
+    assert cal.load(tmp_path, name, want) == [rec]
+    (tmp_path / f"repair_{name}.jsonl").write_text(
+        json.dumps({**rec, "calib": "M2"}) + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="another run"):
+        cal.load(tmp_path, name, want)
 
 
 def test_code_check_spots_a_changed_path(monkeypatch):
