@@ -3,7 +3,8 @@
 **Outcome: Fail** (pre-registered rule, run once on 2026-12-13). The TM at 60 epochs has lower
 masked-character log-loss than the best comparator (logistic regression) on json_small and higher
 log-loss on tinyc. A *worse* verdict on any eligible format is a Fail. The goal "the TM must beat
-counting" (D-050) is not met. No re-run, further setting or repair stage follows (stop rule).
+counting" (D-050) is not met
+for V1 at 60 epochs on json_small and tinyc, with the same local features for every scorer. No re-run, further setting or repair stage follows (stop rule).
 
 | format | TM minus logreg, nats per character [95% CI] | verdict |
 |---|---|---|
@@ -44,7 +45,7 @@ its registered grid; the grid is not changed.
 | json_small | logreg, logreg | -0.882 [-1.020, -0.749] n=98 | yes |
 | tinyc | logreg, logreg | -1.619 [-1.723, -1.514] n=98 | yes |
 
-## Verdict and secondary tables (`scripts/fresh_report.py`, unedited)
+## Verdict and secondary tables (`scripts/fresh_report.py`, headings demoted only)
 
 ### G1: TM (seeds 1, 2, 3) minus best comparator
 
@@ -109,23 +110,39 @@ Pooled log-loss, TM minus best: -0.013 [-0.062, +0.031] n=196
 
 ## Reading the tables
 
-- The TM beats `modal` and `wb_counter` on both formats. Only logistic regression is not beaten
-  on both.
-- Both per-format intervals exclude 0 at 97.5% as well. All three TM seeds give the same sign
-  and similar size.
-- Pooled over the two formats the difference is -0.013 [-0.062, +0.031]: the two results cancel.
-- Top-1 accuracy of the TM is slightly below logistic regression on both formats.
-- On digits the TM is worse than logistic regression on both formats.
+- The TM has lower log-loss than `modal` and `wb_counter` on both formats (secondary,
+  descriptive). Against `logreg`, part of the registered bar, it is better on json_small and worse
+  on tinyc.
+- The per-format intervals also exclude 0 at 97.5%. The pre-registration uses that level only
+  after an Inconclusive outcome, so it licenses no json_small superiority claim here.
+- The three TM seeds agree in sign and similar size. This shows the result does not hinge on the
+  TM seed; it says nothing about data sampling.
+- The risk stated in advance (a json_small loss from overfitting) did not occur; the loss came on
+  tinyc, the larger format.
+- Pooled over the two formats the difference is -0.013 [-0.062, +0.031], a tie produced by one win
+  and one loss. Pooled is descriptive and has no veto.
+- Top-1 accuracy of the TM is slightly below `logreg` on both formats (no CI reported). ECE is
+  higher on json_small (0.051 against 0.041) and lower on tinyc (0.027 against 0.038).
+- By character type (descriptive, uncorrected) the TM is worse on digits in both formats
+  (json_small +0.147, tinyc +0.461). It is better on json_small letters (-0.411), level on tinyc
+  letters and json_small other characters, and worse on tinyc other characters (+0.063).
 
-## Caveat on json_small (post hoc, from the stored records; does not change the outcome)
+## Two post-hoc observations (neither changes the outcome)
 
-The two folds chose different `logreg` settings (A: C = 10, B: C = 1), and cross-fitting scores
-each fold with the other's choice. Per character, `logreg` scores 0.668 on both folds this way,
-against 0.643 and 0.630 with each fold's own best setting. The TM (0.602 per character) chose the
-same temperature on both folds and pays no such cost. So part of the json_small margin comes from
-the comparator's setting not transferring between 50-original folds. These per-character figures
-weigh long and often-scored originals more than the registered per-original statistic does, so
-they are not comparable with the log-loss column above.
+Computed after the outcome from the stored records, not produced by `fresh_report.py`, and
+without confidence intervals. Per-character figures weigh long and often-scored originals more
+than the registered per-original statistic does, so the two are not comparable.
+
+**json_small, the comparator's setting.** The two folds chose different `logreg` settings (A:
+C = 10, B: C = 1), and cross-fitting scores each fold with the other's choice. Per character this
+gives 0.668 overall, against about 0.649 for C = 1 on both folds and 0.655 for C = 10 on both.
+The TM scores 0.602. Fixing C = 1 with hindsight shrinks the TM's per-character lead from about
+0.066 to about 0.047. The TM was not given a matching hindsight choice of temperature, so this is
+not a like-for-like comparison.
+
+**tinyc, by scored fold.** Per original, TM against `logreg` is 1.279 against 1.149 on fold A and
+1.184 against 1.163 on fold B. Per character, fold B is level (1.081 against 1.086). With two
+folds this cannot be told apart from sampling noise.
 
 ## Deviations and records
 

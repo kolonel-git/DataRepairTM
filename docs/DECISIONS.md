@@ -581,7 +581,8 @@ Model attribution follows `docs/MODEL_POLICY.md`. Unless stated, work was done b
 - **Alternatives rejected:** reading the pooled tie or the json_small win as support; re-running
   with other settings.
 - **Evidence:** `docs/FRESH_FORMAT_RESULTS.md`; 324 task records, checksums listed there.
-- **Consequences / risks:** the superiority goal is not shown for V1 on fresh formats. dot, ini,
+- **Consequences / risks:** the superiority goal is not met. V1 at 60 epochs is worse than
+  logistic regression on tinyc and better on json_small, with the frozen local features. dot, ini,
   lisp and obj stay reserved; any follow-up needs a new pre-registration and owner approval.
 - **Code:** `scripts/fresh_report.py`.
 - **Status:** accepted.
