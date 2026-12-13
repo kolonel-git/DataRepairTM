@@ -14,11 +14,12 @@ KS = (1, 2, 4, 8, 16, 32, 64, 128)
 POOLS = Path("results/phase3/pools")
 
 
-def top_k_weights(w: np.ndarray, k: int) -> np.ndarray:
-    """Per class (column) keep the k clauses with the largest absolute weight."""
+def top_k_weights(w: np.ndarray, k: int, nonempty: np.ndarray) -> np.ndarray:
+    """Per class (column) keep the k non-empty clauses with the largest absolute weight."""
     out = np.zeros_like(w)
     for c in range(w.shape[1]):
-        keep = np.argsort(-np.abs(w[:, c]), kind="stable")[:k]
+        size = np.where(nonempty, np.abs(w[:, c]), -1.0)  # empty clauses never fire
+        keep = np.argsort(-size, kind="stable")[:k]
         out[keep, c] = w[keep, c]
     return out
 
@@ -61,7 +62,7 @@ def main() -> None:
                 n += len(y)
                 correct["full"] += int((full == y).sum())
                 for kk in KS:
-                    pool.w = top_k_weights(full_w, kk)
+                    pool.w = top_k_weights(full_w, kk, pool.nonempty)
                     got = sc.raw_ctxs(test).argmax(axis=1)
                     agree[kk] += int((got == full).sum())
                     correct[kk] += int((got == y).sum())

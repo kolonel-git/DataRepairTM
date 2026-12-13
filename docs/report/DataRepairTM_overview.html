@@ -137,7 +137,7 @@
   </div>
 
   <div class="meta">
-    Project status as of 13 December 2026 &middot; Phases 0, 1, 2, 2b and 2c complete &middot; Phase 3 (repair) approved.<br>
+    Project status as of 13 December 2026 &middot; Phases 0, 1, 2, 2b and 2c complete &middot; Phase 3 (repair) closed: fail &middot; next step awaits the owner.<br>
     Every number in this document is copied from the project's own result files and decision log (<span class="mono">docs/</span> in the repository).
   </div>
 </div>
@@ -155,7 +155,7 @@
     <div><span class="n">6</span>What we did, phase by phase</div>
     <div><span class="n">7</span>Results so far</div>
     <div><span class="n">8</span>What the results mean</div>
-    <div><span class="n">9</span>Roadmap and open decisions</div>
+    <div><span class="n">9</span>Roadmap and next step</div>
     <div><span class="n">10</span>How the research was run</div>
     <div><span class="n">A</span>Glossary of every technical term</div>
   </div>
@@ -163,14 +163,16 @@
   <h3>The story in one page</h3>
   <p><strong>The problem.</strong> Real-world data gets damaged: a typo when someone types a date, a byte flipped in transmission, a field cut short. Throwing broken records away loses information. Fixing them normally needs a written rulebook for the format (for example, "a date is four digits, a dash, two digits, a dash, two digits"). Often nobody has written that rulebook down.</p>
   <p><strong>The idea.</strong> If most rows in a dataset are fine, the majority already <em>shows</em> what the format looks like. A program could learn that pattern ("signature") from the data itself, on the fly, then use it to spot the odd rows out and repair them.</p>
-  <p><strong>The tool.</strong> We tested a <em>Tsetlin Machine</em>, a kind of machine learning model that learns human-readable rules (plain IF-AND-THEN statements) instead of opaque numbers. If it worked, it would both fix the data and explain <em>why</em> a row looks wrong.</p>
+  <p><strong>The tool.</strong> We tested a <em>Tsetlin Machine</em>, a kind of machine learning model that learns rules (plain IF-AND-THEN statements that a person can print and read) instead of opaque numbers. If it worked, it would both fix the data and explain <em>why</em> a row looks wrong.</p>
   <p><strong>What we found.</strong> So far, an honest negative result:</p>
   <ul>
     <li>The simple, non-learning methods ("baselines") already set a high bar. A method that just finds the most common shape of the rows and lines each row up against it restores 59% of singly-damaged dates exactly, without ever damaging a good row.</li>
     <li>Our first Tsetlin Machine turned out to be doing exactly the same thing as a simple counting rule, on every one of 13,500 rows. It "worked", but it learned nothing extra.</li>
     <li>We then tried four more advanced Tsetlin Machine variants. The best one beats simple counting methods at guessing a hidden character, but is slightly worse than an ordinary statistical model (logistic regression) given the same information. None of the variants improved exact repair.</li>
     <li>A final guessing test on two new, pattern-rich formats (small JSON records and tiny C programs) went one each way against logistic regression: better on JSON, worse on C. Under the rule fixed in advance that is a fail.</li>
-    <li>The likely reason: in most of this benchmark data the digits are close to random, so there is very little pattern beyond "which character usually sits in which position" to learn. Where the data does have structure (web addresses), the learned models gain a lot.</li>
+    <li>The first full test of the original aim, finding and repairing wrong characters, also failed: the Tsetlin Machine system restored no corrupted row exactly, while the best system without a Tsetlin Machine restored a few (17% of singly-damaged rows).</li>
+    <li>The trained model's rules did not turn out to be a readable description of the format: even the 128 heaviest rules per character did not make the same choices as the whole model often enough.</li>
+    <li>On guessing, the likely reason: in most of this benchmark data the digits are close to random, so there is very little pattern beyond "which character usually sits in which position" to learn. Where the data does have structure (web addresses), the learned models gain a lot.</li>
   </ul>
 
   <div class="kpis">
@@ -285,7 +287,7 @@
 <section>
   <h2><span class="num">3</span>The tool: what is a Tsetlin Machine?</h2>
 
-  <p>A <strong>Tsetlin Machine</strong> (TM) is a machine learning method introduced by Ole-Christoffer Granmo in 2018. Most popular models (for example neural networks) learn millions of numbers that no person can read. A TM instead learns a set of short <strong>logical rules</strong>, each an AND of simple yes/no facts. That makes it a natural candidate for a project that wants the learned format signature to be readable.</p>
+  <p>A <strong>Tsetlin Machine</strong> (TM) is a machine learning method introduced by Ole-Christoffer Granmo in 2018. Most popular models (for example neural networks) learn millions of numbers that no person can read. A TM instead learns a set of <strong>logical rules</strong>, each an AND of simple yes/no facts. That makes it a natural candidate for a project that wants the learned format signature to be readable.</p>
 
   <h3>How it works, in plain words</h3>
   <ol>
@@ -324,7 +326,7 @@
   </figure>
 
   <div class="analogy box"><span class="label">Analogy</span>
-  <p>Think of a panel of judges, each holding a small checklist ("Is the left neighbour a digit? Is the next character a dash?"). A judge raises a card for an answer only if every item on their checklist is ticked. The answer with the most cards wins. Training is the process of deciding what goes on each judge's checklist, one small nudge at a time. Because the checklists are written in plain language, anyone can read why the panel decided what it did.</p></div>
+  <p>Think of a panel of judges, each holding a small checklist ("Is the left neighbour a digit? Is the next character a dash?"). A judge raises a card for an answer only if every item on their checklist is ticked. The answer with the most cards wins. Training is the process of deciding what goes on each judge's checklist, one small nudge at a time. Because the checklists are written in plain language, each one can be read, although a decision may rest on the votes of very many judges (Section 7.7).</p></div>
 
   <div class="term box"><span class="label">TM vocabulary used later</span>
   <ul>
@@ -439,7 +441,7 @@
     <li><strong>Non-inferiority ("at least as good"):</strong> the new method is not worse than the baseline by more than a small margin (0.05 here).</li>
     <li><strong>Superiority ("better"):</strong> the new method is better, and the 95% range of the difference does not include zero.</li>
   </ul>
-  <p>The project reports both. Which one counts as success is an open decision (Section 9).</p></div>
+  <p>The project reports both.</p></div>
 </section>
 
 <!-- ============================ 6. WHAT WE DID ============================ -->
@@ -457,8 +459,12 @@
       <p>Built a TM that predicts each position's character type (digit, dash, and so on) and flags rows where the observed type disagrees. Ran 48 settings on 270 test datasets (12,960 runs, about 4.5 hours on 20 processes). It passed its detection test on date and time, but two independent reviews found it was identical to a per-position counting rule (Section 7). Closed as a negative result.</p></div>
     <div class="step neg"><span class="t">Phase 2b: Variant study</span><span class="tag neg">complete: goals not met</span>
       <p>Directed by the owner after the Phase 2 review: try the four most promising TM variants on a harder, fairer task (guess the exact hidden character from its context), on date, time, ISBN and URL, in both the original and the hard corruption mode, then confirm on IPv4 and IPv6. Pre-registered before training (144 datasets in the main grid). Results in Section 7.</p></div>
-    <div class="step open"><span class="t">Phases 3-6 and optimisation</span><span class="tag next">awaiting decision</span>
-      <p>Locate-and-repair, hard-mode evaluation, variable-length formats, full experiment grid and write-up. Planned, but the next step depends on decisions listed in Section 9.</p></div>
+    <div class="step neg"><span class="t">Phase 2c: Fresh-format test</span><span class="tag neg">complete: fail</span>
+      <p>A longer-trained TM against the best comparator on two formats never used before (JSON records, tiny C programs). One win, one loss (Section 7.5).</p></div>
+    <div class="step neg"><span class="t">Phase 3: Locate and repair</span><span class="tag neg">closed: fail</span>
+      <p>Two repair methods and their combination, run with the TM and with three simple guessing models on all six formats. Pre-registered and run once. Results in Section 7.6, a follow-up look at the TM's rules in Section 7.7.</p></div>
+    <div class="step open"><span class="t">Phases 4-6 and optimisation</span><span class="tag next">awaiting decision</span>
+      <p>Hard-mode evaluation, variable-length formats, full experiment grid and write-up. Not started; each needs the owner's approval.</p></div>
   </div>
 
   <h3>The Phase 2 design, and why it fell short</h3>
@@ -694,6 +700,41 @@
   <p class="caption">Source: <span class="mono">docs/FRESH_FORMAT_RESULTS.md</span>.</p>
 </section>
 
+<section>
+  <h3>7.6 Phase 3: finding and repairing wrong characters</h3>
+  <p>Two ways of repairing were built. The first learns, without being told, how rows typically get damaged, and edits a row only when "damaged from something else" explains it better than "clean as it is". The second lines a row up against the usual shape and fills the doubtful positions. A third combines them: the first method, allowed to act only on rows the shape check flags. Each was run with the coalesced TM and with three simple guessing models, on all six formats. The rules were frozen before any run on real data, and the test half was scored once. The bar was the best system <em>without</em> a TM that stayed within the damage limit: a back-off counter inside the combined method.</p>
+  <table>
+    <tr><th>Changes made to each corrupted row</th><th class="n">TM system, exact repair</th><th class="n">Best system without TM</th><th class="n">Clean rows changed by TM system</th></tr>
+    <tr><td>One change</td><td class="n">0.000</td><td class="n">0.173</td><td class="n">0.000</td></tr>
+    <tr><td>Two changes</td><td class="n">0.000</td><td class="n">0.037</td><td class="n">0.000</td></tr>
+    <tr><td>Three changes</td><td class="n">0.000</td><td class="n">0.012</td><td class="n">0.000</td></tr>
+  </table>
+  <p><strong>Outcome: fail.</strong> The TM system changed no clean row. It made very few edits, and none restored a corrupted row (0 of 4,860). These rates pool six formats and use a strict damage limit for choosing systems, so they are not comparable with the 0.59 for singly-damaged dates in Section 7.1.</p>
+  <ul>
+    <li><strong>The bar itself was low.</strong> The best system without a TM repaired 9% of corrupted rows overall. Even a template learned from perfectly clean rows reached only 14% to 46% per format (all damage levels together).</li>
+    <li><strong>The plain shape template still repairs the most on fixed-width formats</strong> (date, time, ISBN): 30% of corrupted rows, with 0.6% of clean rows damaged. It could not serve as the bar because on web addresses it damages most clean rows.</li>
+    <li><strong>When the second method was used, the guessing model hardly mattered:</strong> all four, and the template alone, came within about 2 points of each other on the tuning data, and up to 3 points above the template alone.</li>
+    <li><strong>A likely reason, examined after the verdict and not tested:</strong> the TM is much less surprised by a damaged character than the counting and statistical models are (4.5 units of surprise against 7.3 and 9.3; on clean characters 1.6, 1.5 and 1.9). If that is the cause, an edit rarely looks worth its cost. This was looked at on 180 rows of one setting. The TM still ranks the damaged position among its three most surprising in 159 of 180 rows checked.</li>
+  </ul>
+  <p class="caption">Source: <span class="mono">docs/PHASE3_RESULTS.md</span>. Table: original corruption, test half, all formats, corruption rates and data seeds together. One TM random seed; all six formats had been seen before.</p>
+</section>
+
+<section>
+  <h3>7.7 Can the TM's rules be read?</h3>
+  <p>A descriptive study, with its method written down before any rule was opened. The trained model holds one shared set of 2,000 rules; each rule votes for every possible character with its own strength. About 1,900 rules are non-empty. The question was whether the few heaviest rules could stand in for the whole model.</p>
+  <table>
+    <tr><th>Format</th><th class="n">Typical rule length</th><th class="n">Share of "is not" conditions</th><th class="n">Agreement with full model using 128 heaviest rules per character</th></tr>
+    <tr><td>Web address</td><td class="n">13</td><td class="n">95%</td><td class="n">92%</td></tr>
+    <tr><td>IPv6</td><td class="n">19</td><td class="n">95%</td><td class="n">49%</td></tr>
+    <tr><td>IPv4</td><td class="n">4</td><td class="n">90%</td><td class="n">65%</td></tr>
+    <tr><td>Date</td><td class="n">2</td><td class="n">86%</td><td class="n">76%</td></tr>
+    <tr><td>Time</td><td class="n">2</td><td class="n">84%</td><td class="n">67%</td></tr>
+    <tr><td>ISBN</td><td class="n">2</td><td class="n">88%</td><td class="n">57%</td></tr>
+  </table>
+  <p><strong>On no format did they reach the 95% agreement set as the bar.</strong> Most conditions say what the surroundings are <em>not</em>. On five formats a smaller set of rules guesses the hidden character about as often correctly as the full model, but not with the same choices; web addresses need more. This concerns this model (2,000 rules, 15 training passes, one setting of the data) and this way of picking rules (largest weight); smaller models trained to be readable were not tried.</p>
+  <p class="caption">Source: <span class="mono">docs/RULE_STUDY.md</span>.</p>
+</section>
+
 <!-- ============================ 8. MEANING ============================ -->
 <section>
   <h2><span class="num">8</span>What the results mean</h2>
@@ -704,27 +745,27 @@
   <ul>
     <li><strong>On this benchmark, simple structure-aware counting is very hard to beat.</strong> The fixed-width data (date, time, ISBN) was generated with nearly uniform random digits, so once you know "position 5 is a dash", there is almost nothing left to learn. No model can beat counting where there is no extra pattern to find.</li>
     <li><strong>A Tsetlin Machine can learn more than counting when the data contains context patterns.</strong> V1 beats both counting methods on URL (by a wide margin against the position-only counter, narrowly against Witten-Bell) and ties a standard statistical model (logistic regression) on unseen IPv4/IPv6 data. But it does not beat logistic regression overall, and on two new formats it won one and lost one.</li>
-    <li><strong>Repair is the bottleneck, for every method.</strong> Even good guessing does not translate into exact repair under the procedures tried, mainly because the search could not keep damage to clean rows low enough.</li>
-    <li><strong>Readable rules are not automatically meaningful rules.</strong> Phase 2's rules were readable, but they restated a lookup table. Readability has to be checked against what the model actually adds.</li>
+    <li><strong>Repair is the bottleneck.</strong> Good guessing did not translate into exact repair under the procedures tried. In Phase 2b the search could not keep damage to clean rows low enough; in Phase 3 the TM system damaged nothing but also repaired nothing.</li>
+    <li><strong>Readable rules are not automatically meaningful rules.</strong> Phase 2's rules were readable, but they restated a lookup table. Readability has to be checked against what the model actually adds. The later coalesced TM adds more than a lookup table on some formats, but it did not pass the readability test set for it (Section 7.7).</li>
   </ul>
 
   <h3>What we cannot say</h3>
   <ul>
     <li>That Tsetlin Machines in general cannot do this. The verdicts apply to the training budget and settings agreed in advance (15 training passes, limited setting grids).</li>
     <li>That results would hold on real-world data. All formats here are grammar-generated, so the patterns between positions are weak by construction.</li>
-    <li>That a different repair approach (for example, one that learns how corruption typically happens) would also fail. Only one revision of the repair search was allowed.</li>
+    <li>That no TM-based repair can work. Phase 3 tried one seed and one setting for turning TM votes into probabilities, with no calibration step. The explanation for the missing edits was found afterwards and has not been tested.</li>
   </ul>
 
   <div class="warn box"><span class="label">One exploratory hint, clearly labelled</span>
   <p>After the main results were in, V1 was re-run with 60 training passes instead of 15, on a subset of datasets. It became worse on the near-random digit formats (it over-learns noise) but better than logistic regression on URL (&minus;0.092 nats [&minus;0.155, &minus;0.049]), especially on letters. Because this check was decided after seeing the results, and run on one seed only, <strong>no conclusion rested on it</strong>. It motivated the fresh, pre-registered test of Section 7.5, which did not confirm a general advantage.</p></div>
 
   <div class="analogy box"><span class="label">Analogy for the whole result</span>
-  <p>We built a very capable pattern-spotter and tested it on a puzzle whose answers are mostly coin flips. It did as well as the simplest method that just remembers which side of the board each piece goes on, and slightly worse than a solid conventional method. Where the puzzle did have real patterns (web addresses), it showed what it can do. On two further puzzles with plenty of pattern it won one and lost one. What remains open is the original aim: repairing broken rows.</p></div>
+  <p>We built a very capable pattern-spotter and tested it on a puzzle whose answers are mostly coin flips. It did as well as the simplest method that just remembers which side of the board each piece goes on, and slightly worse than a solid conventional method. Where the puzzle did have real patterns (web addresses), it showed what it can do. On two further puzzles with plenty of pattern it won one and lost one. Asked to repair broken rows, the original aim, its first full attempt changed almost nothing.</p></div>
 </section>
 
 <!-- ============================ 9. ROADMAP ============================ -->
 <section>
-  <h2><span class="num">9</span>Roadmap and open decisions</h2>
+  <h2><span class="num">9</span>Roadmap and next step</h2>
 
   <h3>The planned phases</h3>
   <table>
@@ -734,18 +775,18 @@
     <tr><td>2 Signature learner</td><td>First TM, detection only</td><td>closed (negative)</td></tr>
     <tr><td>2b Variant study</td><td>Four TM variants on masked prediction and repair</td><td>complete (gates failed)</td></tr>
     <tr><td>2c Fresh-format test</td><td>Longer-trained TM against the best comparator on JSON and C</td><td>complete (fail)</td></tr>
-    <tr><td>3 Locate and repair</td><td>Repair at least as well as the shape template, damage at most 2%</td><td>approved, in design</td></tr>
-    <tr><td>4 Hard mode</td><td>Match the best references on symbol-free corruption</td><td>partly covered by 2b</td></tr>
-    <tr><td>5 Variable-length formats</td><td>IPv4, IPv6, URL with field-aware features; needs its own baseline first</td><td>partly covered by 2b</td></tr>
+    <tr><td>3 Locate and repair</td><td>Repair at least as well as the best system without a TM (margin 5 points), damage at most 2%</td><td>closed (fail)</td></tr>
+    <tr><td>4 Hard mode</td><td>Match the best references on symbol-free corruption</td><td>partly covered by 2b and 3</td></tr>
+    <tr><td>5 Variable-length formats</td><td>IPv4, IPv6, URL with field-aware features; needs its own baseline first</td><td>partly covered by 2b and 3</td></tr>
     <tr><td>6 Experiments and write-up</td><td>Full grid (6 formats &times; 3 levels &times; 3 rates &times; 5 seeds), ablations, learning curves, cost</td><td>not started</td></tr>
     <tr><td>Optimisation stage</td><td>Tune and extend the TM to <em>beat</em> baselines; superiority claims only here</td><td>needs its own approval</td></tr>
   </table>
 
   <h3>The current step</h3>
-  <p>The owner has approved Phase 3, locating and repairing wrong characters. Two repair methods will be built and compared: one that learns how rows typically get damaged and edits only when damage explains a row better than a clean row does, and one that lines the row up against the usual shape and fills the doubtful positions. Both comparisons, "at least as good as" and "better than" the best simple method, will be reported.</p>
+  <p>Phase 3 is closed as a fail and the rule study is done. No setting was changed after the test results were seen, and no new phase has been started. The next step is the owner's decision.</p>
 
   <div class="plain box"><span class="label">In plain words</span>
-  <p>The guessing question has been answered: the Tsetlin Machine beats simple counting where there is something to learn, but not reliably a standard statistical model. The next question is whether it can actually <em>fix</em> broken rows.</p></div>
+  <p>On guessing hidden characters, the Tsetlin Machine beats simple counting where there is something to learn but not reliably a standard statistical model (the fresh test covered two formats, a longer-trained model and the same input facts for both). On repairing broken rows, the first pre-registered attempt failed.</p></div>
 </section>
 
 <!-- ============================ 10. PROCESS ============================ -->
@@ -753,9 +794,9 @@
   <h2><span class="num">10</span>How the research was run</h2>
   <p>Beyond the results, the project is an example of careful research practice. Some habits worth noting:</p>
   <ul>
-    <li><strong>A decision log.</strong> Every decision (53 so far) is recorded with the reason, the alternatives rejected, and the evidence. Anyone can trace why something was done.</li>
+    <li><strong>A decision log.</strong> Every decision (58 so far) is recorded with the reason, the alternatives rejected, and the evidence. Anyone can trace why something was done.</li>
     <li><strong>Independent reviews.</strong> Key interpretations were checked by independent reviewers. The Phase 1 review re-ran 685 sampled runs; the Phase 2 reviews found the counting-table problem that the implementing session had missed.</li>
-    <li><strong>Rules before results.</strong> Grids, thresholds, comparisons and the hard-mode generator were fixed and committed before any variant was trained. Eleven deviations were logged, each with its timing relative to the results it touches.</li>
+    <li><strong>Rules before results.</strong> Grids, thresholds, comparisons and the hard-mode generator were fixed and committed before any variant was trained. In the variant study, eleven deviations were logged, each with its timing relative to the results it touches.</li>
     <li><strong>Disclosures.</strong> Known weaknesses are written into the results: for example, every date, time and ISBN string had been examined before Phase 2 (so there is no untouched test set for those), and two reviewers glimpsed a few IPv4/IPv6 rows before the confirmation run.</li>
     <li><strong>Honest units of evidence.</strong> All seeds reuse the same 100 originals, so spreads over seeds understate the uncertainty. Statistics are therefore computed over distinct originals, not over runs.</li>
     <li><strong>Reproducibility.</strong> Every table can be regenerated from scripts in the repository; seeds are fixed. (Exception: the Graph TM's GPU randomness could not be seeded.)</li>
@@ -771,7 +812,7 @@
     <tr><td>&#946;Max artifact</td><td>Benchmark strings, mutation databases and format checkers</td></tr>
   </table>
 
-  <p class="small" style="margin-top:10pt">Sources inside the repository: <span class="mono">ROADMAP.md</span>, <span class="mono">docs/BASELINES.md</span>, <span class="mono">docs/PHASE2_RESULTS.md</span>, <span class="mono">docs/VARIANT_STUDY.md</span>, <span class="mono">docs/VARIANT_RESULTS.md</span>, <span class="mono">docs/FRESH_FORMAT_RESULTS.md</span>, <span class="mono">docs/DECISIONS.md</span>, and the &#946;Max paper included with the data.</p>
+  <p class="small" style="margin-top:10pt">Sources inside the repository: <span class="mono">ROADMAP.md</span>, <span class="mono">docs/BASELINES.md</span>, <span class="mono">docs/PHASE2_RESULTS.md</span>, <span class="mono">docs/VARIANT_STUDY.md</span>, <span class="mono">docs/VARIANT_RESULTS.md</span>, <span class="mono">docs/FRESH_FORMAT_RESULTS.md</span>, <span class="mono">docs/PHASE3_STUDY.md</span>, <span class="mono">docs/PHASE3_RESULTS.md</span>, <span class="mono">docs/RULE_STUDY.md</span>, <span class="mono">docs/DECISIONS.md</span>, and the &#946;Max paper included with the data.</p>
 </section>
 <!-- ============================ GLOSSARY ============================ -->
 <section class="newpage">
@@ -789,7 +830,8 @@
     <dt>Corruption level</dt><dd>Single, double or triple: one, two or three changes to a row.</dd>
     <dt>Corruption rate (p)</dt><dd>The share of rows in a dataset that are corrupted (10%, 30%, 50%).</dd>
     <dt>Cross-fitting</dt><dd>Choose settings on one half of the data, score on the other, then swap halves.</dd>
-    <dt>Damage rate</dt><dd>Share of clean rows that a method changed. Must stay at or below 2%.</dd>
+    <dt>Damage rate</dt><dd>Share of clean rows that a method changed. The limit for a result is 2%; in Phase 3, systems were chosen on tuning data with a stricter 1%.</dd>
+    <dt>Damage model</dt><dd>An estimate of how often each character gets replaced, deleted or inserted, used to decide whether an edit is worth making.</dd>
     <dt>Detection</dt><dd>Deciding which rows are corrupted.</dd>
     <dt>Epoch</dt><dd>One full pass over the training data.</dd>
     <dt>Exact repair</dt><dd>Share of corrupted rows restored to exactly the original string. The project's main score.</dd>
@@ -810,7 +852,8 @@
     <dt>Signature</dt><dd>The learned description of a format.</dd>
     <dt>Superiority</dt><dd>"Better, with a 95% range that excludes zero".</dd>
     <dt>Top-1 accuracy</dt><dd>How often a model's single best guess is correct.</dd>
-    <dt>Tsetlin Machine (TM)</dt><dd>A machine learning model that learns AND-rules which vote on an answer; readable by design.</dd>
+    <dt>Tsetlin Machine (TM)</dt><dd>A machine learning model that learns AND-rules which vote on an answer; each rule can be read, though a large trained model may not be readable as a whole.</dd>
+    <dt>Units of surprise (nats)</dt><dd>How unexpected a model finds a character; higher means more unexpected.</dd>
     <dt>Witten-Bell back-off</dt><dd>A counting method that uses a detailed context when it has seen it often enough and falls back to simpler contexts otherwise.</dd>
   </dl>
   </div>

@@ -17,11 +17,28 @@ mode, single level, p = 0.3, seed 1, both folds, five inner folds, six formats.
 
 ## Results (2026-12-13)
 
-**The model is not readable as a small rule set.** For no format do the 128 heaviest clauses per character reproduce 95% of the full model's top choices. About 1,900 of 2,000 clauses are in use. Most literals are negations (84-95%): a typical rule says what the surroundings are not. Clauses on date, time and isbn are short (median 2 literals), but the answer is the weighted vote of many of them. The example rules below follow the stated selection and none reads as a description of the format.
+**The pre-set readability bar is not met.** For no format do the 128 heaviest clauses per
+character reproduce 95% of the full model's top choices. On five formats a subset of 4 to 64
+clauses per character comes within 0.02 of the full model's top-1 accuracy, though not of its exact
+choices; full accuracy there is only 0.29 to 0.58, so much of the disagreement may be between wrong
+guesses (not measured). url does not (0.91 against 0.96).
 
-This concerns this model (V1, 2000 clauses, 15 epochs) and this way of compressing it (largest absolute weight). Smaller models trained for readability, or a better selection of clauses, were not tried.
+About 1,900 of the 2,000 clauses are non-empty. Most literals are negations (84-95% of all
+literals). Clauses on date, time and isbn are short (median 2 literals), but the answer is the
+weighted vote of many of them. The top date rule has one positive condition (the left neighbour is
+a separator) plus exclusions; the url rules are long lists of exclusions.
 
-Rules print feature names: `l1`/`r1` neighbouring character, `k_` its class (`d` digit, `l` lower, `u` upper, `o` other), `start`/`end` position, `f_` place within a field.
+This concerns this model (V1, 2000 clauses, 15 epochs; cached models for DB, single level, p =
+0.3, seed 1) and this way of compressing it (largest absolute weight). Smaller models trained for
+readability, or a better selection of clauses, were not tried.
+
+**Correction.** The first run also ranked empty clauses, which never fire but can carry large
+weights, so they took places among the top k. The plan did not say how to treat them. The script now
+ranks non-empty clauses only, as the example selection already did. No agreement figure moved by more than 0.02
+and the verdict is unchanged (D-059).
+
+Rules print feature names: `l1`/`r1` neighbouring character, `k_` its class (`d` digit, `l` lower,
+`u` upper, `o` other), `start`/`end` position, `f_` place within a field.
 
 ### Size
 
@@ -38,12 +55,12 @@ Rules print feature names: `l1`/`r1` neighbouring character, `k_` its class (`d`
 
 | format | characters | full accuracy | k=1 | k=2 | k=4 | k=8 | k=16 | k=32 | k=64 | k=128 | smallest k >= 95% |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| url | 2271 | 0.96 | 0.17 / 0.16 | 0.23 / 0.22 | 0.33 / 0.32 | 0.45 / 0.44 | 0.56 / 0.55 | 0.69 / 0.68 | 0.82 / 0.81 | 0.92 / 0.91 | none |
-| ipv6 | 1842 | 0.29 | 0.19 / 0.15 | 0.26 / 0.20 | 0.31 / 0.24 | 0.34 / 0.26 | 0.37 / 0.28 | 0.39 / 0.28 | 0.44 / 0.28 | 0.49 / 0.29 | none |
-| ipv4 | 952 | 0.42 | 0.25 / 0.22 | 0.33 / 0.27 | 0.38 / 0.33 | 0.47 / 0.37 | 0.48 / 0.37 | 0.48 / 0.37 | 0.55 / 0.39 | 0.65 / 0.41 | none |
-| date | 700 | 0.58 | 0.35 / 0.31 | 0.40 / 0.35 | 0.49 / 0.44 | 0.56 / 0.49 | 0.60 / 0.51 | 0.66 / 0.57 | 0.74 / 0.59 | 0.75 / 0.60 | none |
-| time | 560 | 0.38 | 0.29 / 0.25 | 0.39 / 0.30 | 0.44 / 0.34 | 0.51 / 0.38 | 0.53 / 0.38 | 0.57 / 0.38 | 0.64 / 0.39 | 0.67 / 0.39 | none |
-| isbn | 910 | 0.30 | 0.25 / 0.22 | 0.31 / 0.25 | 0.34 / 0.28 | 0.35 / 0.29 | 0.38 / 0.27 | 0.40 / 0.27 | 0.49 / 0.29 | 0.57 / 0.30 | none |
+| url | 2271 | 0.96 | 0.17 / 0.16 | 0.23 / 0.22 | 0.34 / 0.33 | 0.45 / 0.44 | 0.56 / 0.55 | 0.70 / 0.68 | 0.82 / 0.81 | 0.92 / 0.91 | none |
+| ipv6 | 1842 | 0.29 | 0.19 / 0.15 | 0.26 / 0.20 | 0.30 / 0.24 | 0.34 / 0.26 | 0.37 / 0.28 | 0.39 / 0.28 | 0.44 / 0.28 | 0.49 / 0.29 | none |
+| ipv4 | 952 | 0.42 | 0.25 / 0.22 | 0.33 / 0.28 | 0.38 / 0.33 | 0.47 / 0.37 | 0.48 / 0.37 | 0.49 / 0.37 | 0.56 / 0.40 | 0.65 / 0.41 | none |
+| date | 700 | 0.58 | 0.35 / 0.31 | 0.40 / 0.35 | 0.49 / 0.44 | 0.56 / 0.50 | 0.60 / 0.51 | 0.66 / 0.57 | 0.74 / 0.59 | 0.76 / 0.60 | none |
+| time | 560 | 0.38 | 0.31 / 0.27 | 0.37 / 0.28 | 0.46 / 0.36 | 0.50 / 0.37 | 0.53 / 0.38 | 0.57 / 0.37 | 0.64 / 0.38 | 0.67 / 0.39 | none |
+| isbn | 910 | 0.30 | 0.25 / 0.22 | 0.32 / 0.25 | 0.34 / 0.28 | 0.35 / 0.28 | 0.38 / 0.27 | 0.40 / 0.28 | 0.49 / 0.29 | 0.57 / 0.31 | none |
 
 ### Example rules
 

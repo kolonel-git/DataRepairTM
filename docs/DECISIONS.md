@@ -710,3 +710,17 @@ These are not made yet. Each states the options and who should decide.
 - **Code:** (files)
 - **Status:** accepted | pending | superseded by D-0MM
 ```
+
+### D-059
+- **Date:** 2026-12-13
+- **Decision:** correct the rule study so that the top-k ranking uses non-empty clauses only, rerun
+  it, and narrow several Phase 3 and rule-study statements after an independent review.
+- **Why:** empty clauses never fire but carried weights up to 32, so they took places among the
+  top k and could understate agreement. Changing a script after seeing its output is acceptable
+  here because the study is descriptive, empty clauses cannot vote so ranking them was a defect, and both outputs
+  are kept (`results/phase3/rule_study_v1.md`, `rule_study.md`). No agreement figure moved by more
+  than 0.02; the verdict (bar not met on any format) is unchanged.
+- **Also:** the D-057 statement that repair is not met by the TM applies to this configuration
+  (V1, one seed, frozen temperature; DB test folds).
+- **Alternatives rejected:** disclosing the flaw without rerunning (leaves known-wrong figures).
+
