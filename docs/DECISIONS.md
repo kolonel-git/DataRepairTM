@@ -666,6 +666,13 @@ Model attribution follows `docs/MODEL_POLICY.md`. Unless stated, work was done b
 - **Consequences / risks:** repair, the project's first goal, is not met by the TM.
 - **Status:** accepted.
 
+### D-058 Rule study plan
+- **Decision:** `docs/RULE_STUDY.md`: a descriptive study of rule size and compression on cached
+  Phase 3 pools, written before any rule was read.
+- **Why:** readable rules are a stated secondary aim; D-053 named this as the work after a Fail.
+- **Alternatives rejected:** re-training for readability (a new experiment).
+- **Status:** accepted.
+
 ---
 
 ## C. Pending and planned decisions
