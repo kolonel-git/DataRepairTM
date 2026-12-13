@@ -137,7 +137,7 @@
   </div>
 
   <div class="meta">
-    Project status as of 11 December 2026 &middot; Phases 0, 1, 2 and 2b complete &middot; Next steps await an owner decision.<br>
+    Project status as of 13 December 2026 &middot; Phases 0, 1, 2, 2b and 2c complete &middot; Phase 3 (repair) approved.<br>
     Every number in this document is copied from the project's own result files and decision log (<span class="mono">docs/</span> in the repository).
   </div>
 </div>
@@ -169,6 +169,7 @@
     <li>The simple, non-learning methods ("baselines") already set a high bar. A method that just finds the most common shape of the rows and lines each row up against it restores 59% of singly-damaged dates exactly, without ever damaging a good row.</li>
     <li>Our first Tsetlin Machine turned out to be doing exactly the same thing as a simple counting rule, on every one of 13,500 rows. It "worked", but it learned nothing extra.</li>
     <li>We then tried four more advanced Tsetlin Machine variants. The best one beats simple counting methods at guessing a hidden character, but is slightly worse than an ordinary statistical model (logistic regression) given the same information. None of the variants improved exact repair.</li>
+    <li>A final guessing test on two new, pattern-rich formats (small JSON records and tiny C programs) went one each way against logistic regression: better on JSON, worse on C. Under the rule fixed in advance that is a fail.</li>
     <li>The likely reason: in most of this benchmark data the digits are close to random, so there is very little pattern beyond "which character usually sits in which position" to learn. Where the data does have structure (web addresses), the learned models gain a lot.</li>
   </ul>
 
@@ -679,6 +680,20 @@
   <p class="caption">The TMs are roughly 200-600 times slower than logistic regression here, for no accuracy gain on these formats.</p>
 </section>
 
+<section>
+  <h3>7.5 Phase 2c: a fresh test on two new formats</h3>
+  <p>The exploratory hint from Phase 2b (a longer-trained TM does better where there are real patterns) was tested properly. Two formats never used before were chosen: 100 small <strong>JSON records</strong> and 100 tiny <strong>C programs</strong>. The rules were committed before any method ran: the coalesced TM, trained for 60 passes, must have significantly lower log-loss than the best comparator on <em>every</em> eligible format. A format was eligible only if context helped there, and both were.</p>
+  <table>
+    <tr><th>Method (log-loss, lower is better)</th><th class="n">JSON records</th><th class="n">Tiny C programs</th></tr>
+    <tr class="hl"><td>Coalesced Tsetlin Machine, 60 passes</td><td class="n">0.645</td><td class="n">1.231</td></tr>
+    <tr><td>Logistic regression</td><td class="n">0.747</td><td class="n">1.156</td></tr>
+    <tr><td>Witten-Bell back-off counter</td><td class="n">1.184</td><td class="n">1.943</td></tr>
+    <tr><td>Position-only counter</td><td class="n">1.629</td><td class="n">2.775</td></tr>
+  </table>
+  <p>Against logistic regression the TM was better on JSON (&minus;0.102 nats [&minus;0.186, &minus;0.029]) and worse on C (+0.075 [+0.024, +0.125]). <strong>Outcome: fail.</strong> Pooled over both formats the two nearly cancel (&minus;0.013 [&minus;0.062, +0.031]). The TM beat both counting methods by a wide margin on both formats, and was worse than logistic regression at guessing digits on both. All three random seeds agreed. No repair was tested here.</p>
+  <p class="caption">Source: <span class="mono">docs/FRESH_FORMAT_RESULTS.md</span>.</p>
+</section>
+
 <!-- ============================ 8. MEANING ============================ -->
 <section>
   <h2><span class="num">8</span>What the results mean</h2>
@@ -688,7 +703,7 @@
   <h3>What we can say</h3>
   <ul>
     <li><strong>On this benchmark, simple structure-aware counting is very hard to beat.</strong> The fixed-width data (date, time, ISBN) was generated with nearly uniform random digits, so once you know "position 5 is a dash", there is almost nothing left to learn. No model can beat counting where there is no extra pattern to find.</li>
-    <li><strong>A Tsetlin Machine can learn more than counting when the data contains context patterns.</strong> V1 beats both counting methods on URL (by a wide margin against the position-only counter, narrowly against Witten-Bell) and ties a standard statistical model (logistic regression) on unseen IPv4/IPv6 data. But it does not beat logistic regression overall.</li>
+    <li><strong>A Tsetlin Machine can learn more than counting when the data contains context patterns.</strong> V1 beats both counting methods on URL (by a wide margin against the position-only counter, narrowly against Witten-Bell) and ties a standard statistical model (logistic regression) on unseen IPv4/IPv6 data. But it does not beat logistic regression overall, and on two new formats it won one and lost one.</li>
     <li><strong>Repair is the bottleneck, for every method.</strong> Even good guessing does not translate into exact repair under the procedures tried, mainly because the search could not keep damage to clean rows low enough.</li>
     <li><strong>Readable rules are not automatically meaningful rules.</strong> Phase 2's rules were readable, but they restated a lookup table. Readability has to be checked against what the model actually adds.</li>
   </ul>
@@ -701,10 +716,10 @@
   </ul>
 
   <div class="warn box"><span class="label">One exploratory hint, clearly labelled</span>
-  <p>After the main results were in, V1 was re-run with 60 training passes instead of 15, on a subset of datasets. It became worse on the near-random digit formats (it over-learns noise) but better than logistic regression on URL (&minus;0.092 nats [&minus;0.155, &minus;0.049]), especially on letters. Because this check was decided after seeing the results, and run on one seed only, <strong>no conclusion rests on it</strong>. It only motivates a fresh, pre-registered test on variable-length, letter-rich formats.</p></div>
+  <p>After the main results were in, V1 was re-run with 60 training passes instead of 15, on a subset of datasets. It became worse on the near-random digit formats (it over-learns noise) but better than logistic regression on URL (&minus;0.092 nats [&minus;0.155, &minus;0.049]), especially on letters. Because this check was decided after seeing the results, and run on one seed only, <strong>no conclusion rested on it</strong>. It motivated the fresh, pre-registered test of Section 7.5, which did not confirm a general advantage.</p></div>
 
   <div class="analogy box"><span class="label">Analogy for the whole result</span>
-  <p>We built a very capable pattern-spotter and tested it on a puzzle whose answers are mostly coin flips. It did as well as the simplest method that just remembers which side of the board each piece goes on, and slightly worse than a solid conventional method. Where the puzzle did have real patterns (web addresses), it showed what it can do. The next question is whether to give it a puzzle with more patterns, or to change what counts as winning.</p></div>
+  <p>We built a very capable pattern-spotter and tested it on a puzzle whose answers are mostly coin flips. It did as well as the simplest method that just remembers which side of the board each piece goes on, and slightly worse than a solid conventional method. Where the puzzle did have real patterns (web addresses), it showed what it can do. On two further puzzles with plenty of pattern it won one and lost one. What remains open is the original aim: repairing broken rows.</p></div>
 </section>
 
 <!-- ============================ 9. ROADMAP ============================ -->
@@ -718,24 +733,19 @@
     <tr><td>1 Baselines</td><td>Set the bar with simple methods</td><td>complete</td></tr>
     <tr><td>2 Signature learner</td><td>First TM, detection only</td><td>closed (negative)</td></tr>
     <tr><td>2b Variant study</td><td>Four TM variants on masked prediction and repair</td><td>complete (gates failed)</td></tr>
-    <tr><td>3 Locate and repair</td><td>Repair at least as well as the shape template, damage at most 2%</td><td>not started</td></tr>
+    <tr><td>2c Fresh-format test</td><td>Longer-trained TM against the best comparator on JSON and C</td><td>complete (fail)</td></tr>
+    <tr><td>3 Locate and repair</td><td>Repair at least as well as the shape template, damage at most 2%</td><td>approved, in design</td></tr>
     <tr><td>4 Hard mode</td><td>Match the best references on symbol-free corruption</td><td>partly covered by 2b</td></tr>
     <tr><td>5 Variable-length formats</td><td>IPv4, IPv6, URL with field-aware features; needs its own baseline first</td><td>partly covered by 2b</td></tr>
     <tr><td>6 Experiments and write-up</td><td>Full grid (6 formats &times; 3 levels &times; 3 rates &times; 5 seeds), ablations, learning curves, cost</td><td>not started</td></tr>
     <tr><td>Optimisation stage</td><td>Tune and extend the TM to <em>beat</em> baselines; superiority claims only here</td><td>needs its own approval</td></tr>
   </table>
 
-  <h3>Decisions waiting for the project owner</h3>
-  <p>The variant study ended with four open questions. They are listed as options, not as a plan; none has been decided.</p>
-  <ol>
-    <li><strong>What counts as success.</strong> An earlier decision says phases should first aim to <em>match</em> the best baseline ("match first, improve later"). The owner's stated goal says the TM must <em>beat</em> counting methods and that matching is not success. These conflict; until settled, every comparison reports both.</li>
-    <li><strong>Whether to keep the goal as stated</strong>, given that the fixed-width formats offer almost no context signal for any model to exploit.</li>
-    <li><strong>Whether to test the exploratory hint properly:</strong> a longer-trained coalesced TM on variable-length, letter-rich formats, pre-registered, on fresh data.</li>
-    <li><strong>Which repair formulation to try next</strong>, for example one that models how corruption happens, since the shared edit search failed for all methods.</li>
-  </ol>
+  <h3>The current step</h3>
+  <p>The owner has approved Phase 3, locating and repairing wrong characters. Two repair methods will be built and compared: one that learns how rows typically get damaged and edits only when damage explains a row better than a clean row does, and one that lines the row up against the usual shape and fills the doubtful positions. Both comparisons, "at least as good as" and "better than" the best simple method, will be reported.</p>
 
   <div class="plain box"><span class="label">In plain words</span>
-  <p>The project has answered its first big question with a "not on this data". The next step is a choice: move to data where patterns exist (for example URL-like formats, or real-world data), redefine success as "match plus readable rules", or rethink how repair is done. Each path is reasonable; the choice belongs to the project owner.</p></div>
+  <p>The guessing question has been answered: the Tsetlin Machine beats simple counting where there is something to learn, but not reliably a standard statistical model. The next question is whether it can actually <em>fix</em> broken rows.</p></div>
 </section>
 
 <!-- ============================ 10. PROCESS ============================ -->
@@ -743,7 +753,7 @@
   <h2><span class="num">10</span>How the research was run</h2>
   <p>Beyond the results, the project is an example of careful research practice. Some habits worth noting:</p>
   <ul>
-    <li><strong>A decision log.</strong> Every decision (49 so far) is recorded with the reason, the alternatives rejected, and the evidence. Anyone can trace why something was done.</li>
+    <li><strong>A decision log.</strong> Every decision (53 so far) is recorded with the reason, the alternatives rejected, and the evidence. Anyone can trace why something was done.</li>
     <li><strong>Independent reviews.</strong> Key interpretations were checked by independent reviewers. The Phase 1 review re-ran 685 sampled runs; the Phase 2 reviews found the counting-table problem that the implementing session had missed.</li>
     <li><strong>Rules before results.</strong> Grids, thresholds, comparisons and the hard-mode generator were fixed and committed before any variant was trained. Eleven deviations were logged, each with its timing relative to the results it touches.</li>
     <li><strong>Disclosures.</strong> Known weaknesses are written into the results: for example, every date, time and ISBN string had been examined before Phase 2 (so there is no untouched test set for those), and two reviewers glimpsed a few IPv4/IPv6 rows before the confirmation run.</li>
@@ -761,7 +771,7 @@
     <tr><td>&#946;Max artifact</td><td>Benchmark strings, mutation databases and format checkers</td></tr>
   </table>
 
-  <p class="small" style="margin-top:10pt">Sources inside the repository: <span class="mono">ROADMAP.md</span>, <span class="mono">docs/BASELINES.md</span>, <span class="mono">docs/PHASE2_RESULTS.md</span>, <span class="mono">docs/VARIANT_STUDY.md</span>, <span class="mono">docs/VARIANT_RESULTS.md</span>, <span class="mono">docs/DECISIONS.md</span>, and the &#946;Max paper included with the data.</p>
+  <p class="small" style="margin-top:10pt">Sources inside the repository: <span class="mono">ROADMAP.md</span>, <span class="mono">docs/BASELINES.md</span>, <span class="mono">docs/PHASE2_RESULTS.md</span>, <span class="mono">docs/VARIANT_STUDY.md</span>, <span class="mono">docs/VARIANT_RESULTS.md</span>, <span class="mono">docs/FRESH_FORMAT_RESULTS.md</span>, <span class="mono">docs/DECISIONS.md</span>, and the &#946;Max paper included with the data.</p>
 </section>
 <!-- ============================ GLOSSARY ============================ -->
 <section class="newpage">
