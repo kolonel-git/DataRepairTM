@@ -488,6 +488,240 @@ Model attribution follows `docs/MODEL_POLICY.md`. Unless stated, work was done b
   `X` false alarms are handled before Phase 3 (they would cost about 3% pooled damage).
 - **Status:** recorded; Phase 2 exit decision pending.
 
+### D-046 Alignment review and variant-study directive (user, 2026-12-11)
+- **What happened:** two independent Opus reviews (one blind, one given the earlier Phase 2
+  findings) judged the project against the owner's goals: the TM must learn the format from
+  the corrupted data and measurably beat counting baselines on exact repair, on all six formats
+  and on hard corruption. Both found the Phase 2 TM identical to a per-position modal-class
+  counter (13,500 of 13,500 row flags), with theta and denoising rounds inert, a class target
+  that cannot propose a digit, and no evidence on ipv4, ipv6, url or hard mode.
+- **Decision (user):** "Create branches and try out the top 4 choices - update the roadmap and
+  all other documentation accordingly. Also, do not wait for my approval. Just run everything,
+  evaluate it, and create a report." The four are V1-V4 of `docs/VARIANT_STUDY.md`.
+- **Open:** D-033 ("match first") against the goals' "matching is not a success" is not
+  settled by this directive. The study reports both non-inferiority and superiority for every
+  comparison; the owner decides which governs.
+- **Status:** accepted.
+
+### D-047 Variant study design (pre-registered)
+- **Decision:** masked exact-character prediction with context features, row-grouped
+  out-of-fold scoring inside each dataset, a shared greedy repair search with abstention, and
+  feature-matched counting comparators (`modal`, `wb_counter`, `logreg`) plus `shape_template`.
+  Grids, selection, gates and the hard-mode generator are fixed in `docs/VARIANT_STUDY.md`
+  before any variant is trained.
+- **Why:** the reviews showed a TM can only beat counting if it can express something a
+  feature-matched counter cannot (shared clauses, negated literals, whole-row patterns). The
+  comparison must hold features, folds, search and abstention fixed so only the scorer differs.
+- **Alternatives rejected:** re-running the Phase 2 grid (its question is answered); a
+  detection-only study (the goals rank exact repair first); Regression, sparse, absorbing and
+  probabilistic TMs (survey: poor fit or no implementation).
+- **Evidence:** literature survey 2026-12-11 (Opus); tmu 0.8.3 API checked in the installed
+  package.
+- **Status:** accepted.
+
+### D-048 Disclosure: confirmatory formats seen by reviewers
+- **What happened:** on 2026-12-11 both reviewers printed the length distribution and a few
+  originals and mutants of ipv4 and ipv6 (reserved as unexamined in SPLIT_DESIGN step 9) while
+  profiling the data. No method was run on them.
+- **Consequence:** ipv4/ipv6 remain the confirmatory formats; the write-up states this exposure.
+- **Status:** recorded.
+
+### D-049 Variant study results recorded
+- **What happened:** the four variants of `docs/VARIANT_STUDY.md` were run (V4 at reduced
+  scope); results in `docs/VARIANT_RESULTS.md`. Deviations 1-9 are logged in the study file,
+  each before the result it affects (9 is post hoc and exploratory).
+- **Verified:** V1 (coalesced TM) beats the counters the goals name (position-only counter,
+  mainly on url; Witten-Bell back-off counter, everywhere) but loses to logistic regression on
+  the same features, the registered comparator, so the G1 gate fails; V1 ties logistic
+  regression on the confirmation formats (better on ipv6, worse on ipv4). V2 and V3 are not
+  competitive at the registered budget; V4 is recorded as failed (did not learn at the
+  registered budget; confirmation abandoned on the owner's instruction). The registered repair stage failed for
+  every method; its one revision failed its declared sanity gate, so repair results are
+  descriptive. V4 did not learn at the registered 15 epochs.
+- **Not yet decided (owner):** whether the goal is kept as stated (TM must beat counting) given
+  that the fixed-width data offers almost no context signal; whether to test the exploratory
+  hypothesis (longer-trained coalesced TM on variable-length, letter-rich formats) on fresh
+  data; which repair formulation to pre-register next; D-033.
+- **Status:** recorded; decisions pending.
+
+### D-050 Fresh-format test of the coalesced TM designed (Phase 2c)
+- **Decision (user, 2026-12-13):** "Yes, design it", answering whether to design a test of the
+  longer-trained coalesced TM on the unused JSON and tiny-C samples with "the TM must beat
+  counting" as the goal. Superiority therefore governs this test. D-033 is not withdrawn for the
+  other phases. Using `json_small_data` and `tinyc_data` is an exception to the ROADMAP "No new
+  data" assumption and to the artifact-DB ground-truth convention (file content is the truth).
+  Running the test is not yet approved.
+- **Why:** the fixed-width formats carry almost no context signal; the exploratory url result
+  (deviation 9) needs a pre-registered test on data not used to suggest it.
+- **Alternatives rejected:** starting Phase 3 (repair failed for every method); switching to
+  "match plus rules" now; dropping logistic regression from the comparators after seeing results.
+- **Evidence:** `docs/VARIANT_RESULTS.md`; design drafted by an Opus subagent and checked against
+  the runner, scorer heads, split and generator code. No method has been run on the new formats.
+- **Consequences / risks:** 60 epochs is post hoc; a pass covers formats like these only and says
+  nothing about repair; json_small may be too small for 60 epochs.
+- **Code:** `docs/FRESH_FORMAT_STUDY.md`.
+- **Status:** accepted (design); run approved in D-051.
+
+### D-051 Fresh-format test approved for implementation and run
+- **Decision (user, 2026-12-13):** "Build and run it".
+- **Why:** the design of D-050 is complete and nothing has been run on the new formats.
+- **Alternatives rejected:** not running it.
+- **Evidence:** 161 tests pass before any run.
+- **Consequences / risks:** the design is frozen with the commit that adds the code and split.
+  The disclosure on the reserved formats was corrected in that commit (Prior exposure, item 6).
+- **Code:** `src/datarepair/variants/fresh.py`, `scripts/fresh_report.py`, `tests/test_fresh.py`,
+  `splits/split_fresh_v1.json`.
+- **Status:** accepted.
+
+### D-052 Fresh-format test outcome: Fail
+- **Decision:** record the pre-registered label Fail; apply the stop rule. No decision on the
+  project's next step is taken here (owner).
+- **Why:** TM minus logistic regression is -0.102 [-0.186, -0.029] on json_small and
+  +0.075 [+0.024, +0.125] on tinyc; a *worse* verdict on one eligible format is a Fail.
+- **Alternatives rejected:** reading the pooled tie or the json_small win as support; re-running
+  with other settings.
+- **Evidence:** `docs/FRESH_FORMAT_RESULTS.md`; 324 task records, checksums listed there.
+- **Consequences / risks:** the superiority goal is not met. V1 at 60 epochs is worse than
+  logistic regression on tinyc and better on json_small, with the frozen local features. dot, ini,
+  lisp and obj stay reserved; any follow-up needs a new pre-registration and owner approval.
+- **Code:** `scripts/fresh_report.py`.
+- **Status:** accepted.
+
+### D-053 Phase 3 approved; scope set by interview (user, 2026-12-13)
+- **Decision:** write up the current results, then run Phase 3 (locate and repair) while the
+  owner is away (overnight). Answers: success is reported both as non-inferiority and as
+  superiority; repair is tried both with the TM alone and as a hybrid with the template; two
+  repair formulations (a learned damage model, and alignment to the template) are built and
+  compared on the dev folds; all six formats count; DB corruption and hard mode, reported
+  separately; coalesced TM only; dot, ini, lisp and obj stay reserved; 20 processes; local
+  commits only, no push; the overview PDF is updated; uncovered decisions take the most cautious
+  option and are logged. If Phase 3 fails: report it, no retuning on test data, then study the
+  TM's rules and analysis.
+- **Why:** repair is the project's first goal and no method has passed it.
+- **Alternatives rejected:** rule study first; the Phase 6 grid first; "match" or "beat" alone.
+- **Evidence:** interview of 14 questions.
+- **Consequences / risks:** all six formats have been seen before, so Phase 3 is not a test on
+  unseen data. More design branches raise selection effects; selection stays on dev folds.
+- **Code:** to be listed in the Phase 3 design.
+- **Status:** accepted.
+
+### D-054 Phase 3 design frozen
+- **Decision:** `docs/PHASE3_STUDY.md` as pre-registered. Taken under "decide, log, continue"
+  (D-053), the owner may veto: (1) three pipelines, A, A+T and B, because alignment has no
+  TM-alone form; (2) DB is the primary mode, hard mode gets its own secondary label; (3) a new
+  variable-length template for url, ipv4, ipv6; (4) the primary reference is the best non-TM
+  system, stricter than the ROADMAP's "match the template" (kept as secondary); (5) thresholds are
+  chosen with dev-fold labels, the damage model is label-free; (6) ipv4 and ipv6 stop being
+  confirmation formats, so none is held back; (7) a floor flag for levels where the reference is
+  below 0.05; (8) the 0.01 dev damage limit is kept with its registered fallback; (9) the TM runs
+  in all three pipelines once any passes the gate; (10) rates 0.1, 0.3, 0.5, cut to 0.3 only if
+  the pilot projects more than 7 wall-hours.
+- **Why:** see the study file, "Scope conflicts".
+- **Alternatives rejected:** a full 2 x 2 design; template alone as the only reference.
+- **Evidence:** drafted by an Opus subagent; one likelihood-ratio term for insertions and
+  deletions corrected before the freeze.
+- **Consequences / risks:** no unseen format; repair variance over TM seeds is not measured.
+- **Code:** listed in the study file.
+- **Status:** accepted.
+
+### D-055 Phase 3 damage model and gate corrected before the freeze
+- **Decision:** (1) pipeline A's noise model was redesigned: marginalised substitution and
+  insertion terms, one rescored neighbour for indels, damage rates per character. (2) Gate S is
+  computed per dev fold, not pooled. Both before any repair method had run on project data; taken
+  under "decide, log, continue" (D-053).
+- **Why:** the Opus pre-freeze review showed that, on made-up clean strings, EM drove the damage
+  rates to 1 and pipeline A edited every row at every threshold. The pooled gate let test-fold
+  comparator results affect which pipelines a TM choice could use.
+- **Alternatives rejected:** freezing as written (the TM-alone arm would have been degenerate);
+  dividing rates by candidate count only (still collapsed); whole-row rescoring (counts length
+  once per position).
+- **Evidence:** synthetic strings only; regression test
+  `test_channel_does_not_collapse_on_clean_data`. Full test suite passes.
+- **Consequences / risks:** `wb_counter` is overconfident out of fold and still edits many clean
+  rows at low thresholds; only the dev-selected threshold guards this. No calibration constant
+  was added.
+- **Code:** `variants/phase3.py`, `scripts/phase3_report.py`, `docs/PHASE3_STUDY.md`.
+- **Status:** accepted.
+
+### D-056 Phase 3 gate S and reference, recorded before any full TM run
+- **Result:** the reference on both dev folds is `wb_counter|A+T|1` (dev `repair_exact` 0.084 and
+  0.094, damage 0.009 and 0.006, DB). Gate S: A+T passes on both folds; A fails (too few repairs);
+  B fails (damage 0.10, although it repairs more, about 0.23-0.24). The TM runs in all three
+  pipelines and is selectable in A+T.
+- **Records:** `results/phase3/gate.md`; SHA-256 of the comparator records:
+  modal `971c378c18cc8258d47ee98647fcc685cd07aeb40cc2c526a40333e0449d471c`,
+  wb_counter `7d10471e0308c2fe5e79a815c5be8dea1ab62d4803a089b5b180f2d1b5944253`,
+  logreg `d5f78234837bce9047262edcf8ae8da5a3b0e26aaf9ea0e4e6c8484bbef15d40`.
+- **Pilot (time only):** two TM datasets, fit 60-85 s and repair 2 s each, so the compute cut does
+  not apply. The pilot's records are kept and reused (seeded, identical to a rerun).
+- **Status:** recorded; no setting changes follow.
+
+### D-057 Phase 3 outcome: Fail (inferior)
+- **Decision:** record the pre-registered label; apply the stop rule. Then, as approved in D-053,
+  study the TM's rules (descriptive). No other phase is started.
+- **Why:** the TM system repairs 0.000 of corrupted DB rows against 0.173, 0.037 and 0.012 for
+  the reference at single, double and triple; the single-level lower bound is -0.197.
+- **Alternatives rejected:** changing the temperature, thresholds or damage model and re-running.
+- **Evidence:** `docs/PHASE3_RESULTS.md`, `docs/PHASE3_TABLES.md`.
+- **Consequences / risks:** repair, the project's first goal, is not met by the TM.
+- **Status:** accepted.
+
+### D-058 Rule study plan
+- **Decision:** `docs/RULE_STUDY.md`: a descriptive study of rule size and compression on cached
+  Phase 3 pools, written before any rule was read.
+- **Why:** readable rules are a stated secondary aim; D-053 named this as the work after a Fail.
+- **Alternatives rejected:** re-training for readability (a new experiment).
+- **Status:** accepted.
+
+### D-059 Rule study corrected and claims narrowed after review
+- **Date:** 2026-12-13
+- **Decision:** correct the rule study so that the top-k ranking uses non-empty clauses only, rerun
+  it, and narrow several Phase 3 and rule-study statements after an independent review.
+- **Why:** empty clauses never fire but carried weights up to 32, so they took places among the
+  top k and could understate agreement. Changing a script after seeing its output is acceptable
+  here because the study is descriptive, empty clauses cannot vote so ranking them was a defect, and both outputs
+  are kept (`results/phase3/rule_study_v1.md`, `rule_study.md`). No agreement figure moved by more
+  than 0.02; the verdict (bar not met on any format) is unchanged.
+- **Also:** the D-057 statement that repair is not met by the TM applies to this configuration
+  (V1, one seed, frozen temperature; DB test folds).
+- **Alternatives rejected:** disclosing the flaw without rerunning (leaves known-wrong figures).
+
+### D-060 Calibration test drafted (design only)
+- **Date:** 2026-12-13
+- **Decision:** the owner asked for a calibration test to be designed. A draft is in
+  `docs/CALIBRATION_STUDY.md` (drafted by an Opus subagent, checked against code and stored
+  results). It is not frozen and not approved to run.
+- **Why:** the post hoc reading of the Phase 3 failure (TM probabilities too flat) is untested. The
+  draft separates it from a damage-model fitting failure with dev-only gates before any full run.
+- **Alternatives rejected:** running a temperature sweep directly (tuning on seen data with no
+  stop rule); spending dot, ini, lisp, obj now (hard mode only, at the floor).
+- **Consequences / risks:** all six formats and both folds have been seen, so any result is
+  exploratory and cannot change D-057. Estimated chance of reaching Match is low (10-15%, a
+  judgement, not computed).
+- **Status:** pending owner approval
+
+### D-061 Calibration test frozen; run approved up to Stage 1 (user)
+- **Date:** 2026-12-13
+- **Decision:** the owner approved running `docs/CALIBRATION_STUDY.md` up to Stage 1 with: the
+  reserved formats left unused; only M1 and M2 selectable; the 100-system reference pool with
+  comparators calibrated too; a stop before Stage 2. Design and code frozen in this commit after an
+  independent pre-freeze review (no blocking findings; its should-fix items applied).
+- **Clarified before the freeze:** the borrowed damage model uses `logreg` under the same
+  calibration method; a fold with no pipeline passing gate S counts as Fail (dev).
+- **Status:** accepted
+
+### D-062 Calibration test outcome: Fail (Stage 0), exploratory
+- **Date:** 2026-12-13
+- **Decision:** stop. Stage 1 and Stage 2 are not run; nothing is retuned.
+- **Evidence:** fold A passed the gate (0.103 against 0.094 needed), fold B did not (0.071 against
+  0.125). `docs/CALIBRATION_RESULTS.md`.
+- **Consequences / risks:** label-free temperature calibration, as defined here, does not close the
+  gap. Fixed sharpening (tau 0.5 and 0.25, set in advance, not selectable) repairs more in a
+  diagnostic, shown at its best threshold by dev labels; it also lifts `logreg`, which stays ahead.
+  Closest pre-registered reading: sharpness matters, no label-free calibration finds it. Pursuing it
+  would need a new pre-registration and owner approval.
+- **Status:** accepted
+
 ---
 
 ## C. Pending and planned decisions
